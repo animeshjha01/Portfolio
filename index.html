@@ -22,6 +22,146 @@
     <div class="scroll-bg-vignette"></div>
   </div>
 
+  <!-- Fixed Airbus A350-1000 Flight Stage (Takeoff -> Portfolio Drag -> Landing) -->
+  <div class="flight-stage" id="flightStage" aria-hidden="true">
+    <svg class="tow-svg" id="towSvg">
+      <defs>
+        <linearGradient id="towGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#fb7185" stop-opacity="0.9" />
+          <stop offset="100%" stop-color="#fb923c" stop-opacity="0.25" />
+        </linearGradient>
+      </defs>
+      <path id="towPath" d="" fill="none" stroke="url(#towGrad)" stroke-width="2" stroke-dasharray="6 5" />
+    </svg>
+
+    <div class="flight-hud" id="flightHud">
+      <span class="pulse-dot"></span>
+      <span class="hud-model">A350-1000</span>
+      <span class="hud-sep">·</span>
+      <span id="hudPhase">RWY 09L · READY</span>
+      <span class="hud-sep">·</span>
+      <span id="hudSpeed">0 KTS</span>
+      <span class="hud-sep">·</span>
+      <span id="hudPitch">0.0°</span>
+    </div>
+
+    <div class="a350-craft" id="a350Craft">
+      <svg viewBox="0 0 460 150" class="a350-svg" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="fuselageGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="58%" stop-color="#e7dfe2" />
+            <stop offset="100%" stop-color="#8b737b" />
+          </linearGradient>
+          <linearGradient id="tailGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#be123c" />
+            <stop offset="100%" stop-color="#4c0519" />
+          </linearGradient>
+          <linearGradient id="wingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#d4c9cd" />
+            <stop offset="100%" stop-color="#5a454d" />
+          </linearGradient>
+          <linearGradient id="thrustGrad" x1="100%" y1="50%" x2="0%" y2="50%">
+            <stop offset="0%" stop-color="#fb923c" stop-opacity="0.95" />
+            <stop offset="45%" stop-color="#f43f5e" stop-opacity="0.65" />
+            <stop offset="100%" stop-color="#f43f5e" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+
+        <!-- Jet Exhaust / Thrust Plumes -->
+        <g id="a350Thrust" class="a350-thrust">
+          <ellipse cx="182" cy="108" rx="44" ry="7" fill="url(#thrustGrad)" />
+          <ellipse cx="222" cy="104" rx="34" ry="5.5" fill="url(#thrustGrad)" />
+        </g>
+
+        <!-- Touchdown Tire Smoke -->
+        <g id="touchdownSmoke" class="touchdown-smoke">
+          <circle cx="224" cy="133" r="6" fill="rgba(248, 242, 244, 0.55)" />
+          <circle cx="236" cy="132" r="8" fill="rgba(248, 242, 244, 0.4)" />
+          <circle cx="214" cy="131" r="5" fill="rgba(248, 242, 244, 0.35)" />
+        </g>
+
+        <!-- Landing Gear (Nose @ x=388,y=133 | Main 6-Wheel Bogie @ x=235,y=133) -->
+        <g id="a350Gear" class="a350-gear">
+          <!-- Nose Gear -->
+          <line x1="388" y1="108" x2="388" y2="129" stroke="#9ca3af" stroke-width="3" />
+          <circle cx="386" cy="131" r="3.6" fill="#181114" stroke="#6b7280" stroke-width="1.2" />
+          <circle cx="391" cy="131" r="3.6" fill="#181114" stroke="#6b7280" stroke-width="1.2" />
+          <!-- Main 6-Wheel Bogie -->
+          <line x1="235" y1="106" x2="235" y2="128" stroke="#9ca3af" stroke-width="4" />
+          <rect x="223" y="127" width="24" height="3" rx="1.5" fill="#6b7280" />
+          <circle cx="226" cy="131" r="3.9" fill="#181114" stroke="#6b7280" stroke-width="1.2" />
+          <circle cx="235" cy="131" r="3.9" fill="#181114" stroke="#6b7280" stroke-width="1.2" />
+          <circle cx="244" cy="131" r="3.9" fill="#181114" stroke="#6b7280" stroke-width="1.2" />
+        </g>
+
+        <!-- Vertical Stabilizer (Tailfin) -->
+        <path d="M54 78 L22 24 L48 24 L94 78 Z" fill="url(#tailGrad)" />
+        <path d="M36 30 L52 30 L76 68 L62 68 Z" fill="#fb7185" opacity="0.55" />
+        <!-- Horizontal Stabilizer -->
+        <path d="M48 87 L16 80 L30 89 L64 93 Z" fill="#4c0519" />
+
+        <!-- Main Fuselage (A350-1000 stretched body) -->
+        <path d="M54 84 C54 78, 86 76, 130 76 L372 76 C408 76, 434 86, 444 95 C447 98, 445 103, 436 105 C418 109, 392 109, 360 109 L106 109 C74 109, 54 98, 54 84 Z"
+          fill="url(#fuselageGrad)" />
+        <!-- Crimson Belly Accent Stripe -->
+        <path d="M98 104 L374 104 C404 104, 424 102, 436 100 L432 104 C414 108, 390 109, 360 109 L106 109 Z"
+          fill="#9f1239" />
+
+        <!-- Signature A350 Raccoon-Mask Cockpit Windows -->
+        <path d="M412 83 L428 87 C432 88, 434 91, 430 92 L412 91 Z" fill="#14070b" />
+        <path d="M414 84.5 L425 87.5 L425 89.5 L414 89 Z" fill="#38bdf8" opacity="0.45" />
+
+        <!-- Cabin Windows -->
+        <g fill="#26131a" opacity="0.75">
+          <rect x="128" y="85" width="4" height="3" rx="1" />
+          <rect x="137" y="85" width="4" height="3" rx="1" />
+          <rect x="146" y="85" width="4" height="3" rx="1" />
+          <rect x="155" y="85" width="4" height="3" rx="1" />
+          <rect x="164" y="85" width="4" height="3" rx="1" />
+          <rect x="173" y="85" width="4" height="3" rx="1" />
+          <rect x="182" y="85" width="4" height="3" rx="1" />
+          <rect x="191" y="85" width="4" height="3" rx="1" />
+          <rect x="200" y="85" width="4" height="3" rx="1" />
+          <rect x="268" y="85" width="4" height="3" rx="1" />
+          <rect x="277" y="85" width="4" height="3" rx="1" />
+          <rect x="286" y="85" width="4" height="3" rx="1" />
+          <rect x="295" y="85" width="4" height="3" rx="1" />
+          <rect x="304" y="85" width="4" height="3" rx="1" />
+          <rect x="313" y="85" width="4" height="3" rx="1" />
+          <rect x="322" y="85" width="4" height="3" rx="1" />
+          <rect x="331" y="85" width="4" height="3" rx="1" />
+          <rect x="340" y="85" width="4" height="3" rx="1" />
+          <rect x="349" y="85" width="4" height="3" rx="1" />
+          <rect x="358" y="85" width="4" height="3" rx="1" />
+          <rect x="367" y="85" width="4" height="3" rx="1" />
+          <rect x="376" y="85" width="4" height="3" rx="1" />
+        </g>
+
+        <!-- Fuselage Title -->
+        <text x="272" y="99" fill="#9f1239" font-family="Space Grotesk, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.8">AJ-350</text>
+
+        <!-- Swept Wing + Curved Scimitar Winglet -->
+        <path d="M254 94 L162 63 L146 47 L154 46 L174 60 L282 92 Z" fill="url(#wingGrad)" />
+        <path d="M146 47 L154 46 L160 55 L151 55 Z" fill="#fb7185" />
+        <!-- Wing Spoilers / Airbrakes (deploy on touchdown) -->
+        <path id="a350Spoilers" class="a350-spoilers" d="M206 76 L236 85 L232 76 L202 68 Z" fill="#fb7185" opacity="0" />
+
+        <!-- Rolls-Royce Trent XWB Turbofan Engines -->
+        <g>
+          <rect x="232" y="97" width="32" height="14" rx="5" fill="#d4c9cd" stroke="#4c0519" stroke-width="1" />
+          <ellipse cx="264" cy="104" rx="3" ry="6.8" fill="#181114" />
+          <rect x="198" y="101" width="26" height="12" rx="4.5" fill="#a8999e" stroke="#4c0519" stroke-width="1" />
+          <ellipse cx="224" cy="107" rx="2.5" ry="5.6" fill="#181114" />
+        </g>
+
+        <!-- Nav Strobe Lights -->
+        <circle cx="150" cy="48" r="2.2" fill="#fb7185" class="strobe-dot" />
+        <circle cx="24" cy="25" r="2" fill="#ffffff" class="strobe-dot-alt" />
+      </svg>
+    </div>
+  </div>
+
   <!-- Subtle ambient grid & cursor glow -->
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
@@ -68,7 +208,36 @@
     </div>
   </header>
 
-  <main>
+  <!-- DEPARTURE RUNWAY (A350-1000 Takeoff) -->
+  <section id="takeoff-runway" class="runway-section takeoff-section" aria-label="Airbus A350-1000 Departure Runway">
+    <div class="runway-sticky">
+      <div class="container runway-intro">
+        <span class="hero-kicker">FLIGHT AJ-350 · DEPARTURE RWY 09L</span>
+        <h2 class="runway-title">Cleared for <span class="gradient-text">Takeoff</span>.</h2>
+        <p class="runway-sub">Scroll down to throttle up the Airbus A350-1000, lift off, and tow the portfolio into view.</p>
+        <div class="runway-actions">
+          <span class="scroll-cue">Scroll to accelerate ↓</span>
+          <a href="#hero" class="btn-secondary-sm">Skip to Portfolio ↓</a>
+        </div>
+      </div>
+
+      <div class="runway-strip" id="takeoffStrip">
+        <div class="runway-lights" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="runway-surface">
+          <span class="rwy-designator">09L</span>
+          <div class="rwy-centerline" id="takeoffCenterline"></div>
+          <div class="papi-lights" aria-hidden="true">
+            <i class="papi red"></i><i class="papi red"></i><i class="papi white"></i><i class="papi white"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main id="portfolioContent" class="portfolio-shell">
     <!-- HERO SECTION (Editorial Layout + Live Portrait Backdrop) -->
     <section id="hero" class="hero-section">
       <canvas id="gnnCanvas" class="hero-canvas" aria-hidden="true"></canvas>
@@ -747,6 +916,35 @@
       <span class="mono-dim">Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (or <kbd>⌘K</kbd>) for Command Palette</span>
     </div>
   </footer>
+
+  <!-- DESTINATION RUNWAY (A350-1000 Safe Landing) -->
+  <section id="landing-runway" class="runway-section landing-section" aria-label="Airbus A350-1000 Landing Runway">
+    <div class="runway-sticky">
+      <div class="container runway-intro landing-intro">
+        <span class="hero-kicker">FLIGHT AJ-350 · ARRIVAL RWY 27R</span>
+        <h2 class="runway-title">Safe <span class="gradient-text">Touchdown</span>.</h2>
+        <p class="runway-sub" id="landingStatusText">On final approach — descending to Runway 27R.</p>
+        <div class="runway-actions">
+          <a href="#takeoff-runway" class="btn-primary-sm">Fly Back to Top ↑</a>
+          <a href="#contact" class="btn-secondary-sm">Back to Contact</a>
+        </div>
+      </div>
+
+      <div class="runway-strip" id="landingStrip">
+        <div class="runway-lights" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="runway-surface">
+          <span class="rwy-designator">27R</span>
+          <div class="rwy-centerline" id="landingCenterline"></div>
+          <div class="papi-lights" aria-hidden="true">
+            <i class="papi red"></i><i class="papi red"></i><i class="papi white"></i><i class="papi white"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- PROJECT CASE STUDY MODAL -->
   <div class="modal-backdrop" id="projectModal" aria-hidden="true" role="dialog" aria-modal="true"
