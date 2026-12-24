@@ -42,7 +42,11 @@
       <span class="hud-sep">·</span>
       <span id="hudSpeed">0 KTS</span>
       <span class="hud-sep">·</span>
-      <span id="hudPitch">0.0°</span>
+      <span id="hudAlt">0 FT</span>
+      <span class="hud-sep">·</span>
+      <span id="hudVs">0 FPM</span>
+      <span class="hud-sep">·</span>
+      <span id="hudPitch">+0.0°</span>
     </div>
 
     <div class="a350-craft" id="a350Craft">
@@ -208,30 +212,34 @@
     </div>
   </header>
 
-  <!-- DEPARTURE RUNWAY (A350-1000 Takeoff) -->
+  <!-- DEPARTURE RUNWAY (Real AI-Generated A350-1000 Takeoff Video with Canvas Inpainting) -->
   <section id="takeoff-runway" class="runway-section takeoff-section" aria-label="Airbus A350-1000 Departure Runway">
-    <div class="runway-sticky">
-      <div class="container runway-intro">
+    <div class="video-fixed-stage" id="takeoffStage">
+      <video id="takeoffVideo" class="flight-video-src" src="Airbus_A350_taking_off_41e36d90_1080p.mp4"
+        preload="auto" muted playsinline disableRemotePlayback></video>
+      <canvas id="takeoffCanvas" class="flight-video-canvas"></canvas>
+      <div class="video-vignette" aria-hidden="true"></div>
+
+      <div class="container runway-intro video-overlay-intro" id="takeoffIntro">
         <span class="hero-kicker">FLIGHT AJ-350 · DEPARTURE RWY 09L</span>
         <h2 class="runway-title">Cleared for <span class="gradient-text">Takeoff</span>.</h2>
-        <p class="runway-sub">Scroll down to throttle up the Airbus A350-1000, lift off, and tow the portfolio into view.</p>
+        <p class="runway-sub">Scroll down to spool the Trent XWB engines, lift off from RWY 09L, and bring the portfolio into view.</p>
         <div class="runway-actions">
-          <span class="scroll-cue">Scroll to accelerate ↓</span>
+          <span class="scroll-cue">Scroll to take off ↓</span>
           <a href="#hero" class="btn-secondary-sm">Skip to Portfolio ↓</a>
         </div>
       </div>
 
-      <div class="runway-strip" id="takeoffStrip">
-        <div class="runway-lights" aria-hidden="true">
-          <span></span><span></span><span></span><span></span><span></span><span></span>
-          <span></span><span></span><span></span><span></span><span></span><span></span>
+      <div class="video-phase-rail" aria-hidden="true">
+        <div class="phase-labels">
+          <span>09L</span>
+          <span>V1 · 148 KTS</span>
+          <span>VR · ROTATE</span>
+          <span>VLOF</span>
+          <span>CLIMB</span>
         </div>
-        <div class="runway-surface">
-          <span class="rwy-designator">09L</span>
-          <div class="rwy-centerline" id="takeoffCenterline"></div>
-          <div class="papi-lights" aria-hidden="true">
-            <i class="papi red"></i><i class="papi red"></i><i class="papi white"></i><i class="papi white"></i>
-          </div>
+        <div class="phase-track">
+          <div class="phase-fill" id="takeoffRailFill"></div>
         </div>
       </div>
     </div>
@@ -917,30 +925,34 @@
     </div>
   </footer>
 
-  <!-- DESTINATION RUNWAY (A350-1000 Safe Landing) -->
+  <!-- DESTINATION RUNWAY (Real AI-Generated A350-1000 Landing Video with Canvas Inpainting) -->
   <section id="landing-runway" class="runway-section landing-section" aria-label="Airbus A350-1000 Landing Runway">
-    <div class="runway-sticky">
-      <div class="container runway-intro landing-intro">
+    <div class="video-fixed-stage landing-fixed-stage" id="landingStage">
+      <video id="landingVideo" class="flight-video-src" src="Airplane_landing_on_wet_runway_e42bb3db.mp4"
+        preload="auto" muted playsinline disableRemotePlayback></video>
+      <canvas id="landingCanvas" class="flight-video-canvas"></canvas>
+      <div class="video-vignette landing-vignette" aria-hidden="true"></div>
+
+      <div class="container runway-intro video-overlay-intro landing-intro" id="landingIntro">
         <span class="hero-kicker">FLIGHT AJ-350 · ARRIVAL RWY 27R</span>
         <h2 class="runway-title">Safe <span class="gradient-text">Touchdown</span>.</h2>
-        <p class="runway-sub" id="landingStatusText">On final approach — descending to Runway 27R.</p>
+        <p class="runway-sub" id="landingStatusText">On 3° glideslope — descending toward wet Runway 27R.</p>
         <div class="runway-actions">
           <a href="#takeoff-runway" class="btn-primary-sm">Fly Back to Top ↑</a>
           <a href="#contact" class="btn-secondary-sm">Back to Contact</a>
         </div>
       </div>
 
-      <div class="runway-strip" id="landingStrip">
-        <div class="runway-lights" aria-hidden="true">
-          <span></span><span></span><span></span><span></span><span></span><span></span>
-          <span></span><span></span><span></span><span></span><span></span><span></span>
+      <div class="video-phase-rail" aria-hidden="true">
+        <div class="phase-labels">
+          <span>APP · 350 FT</span>
+          <span>FLARE</span>
+          <span>TOUCHDOWN</span>
+          <span>REV THRUST</span>
+          <span>RWY 27R</span>
         </div>
-        <div class="runway-surface">
-          <span class="rwy-designator">27R</span>
-          <div class="rwy-centerline" id="landingCenterline"></div>
-          <div class="papi-lights" aria-hidden="true">
-            <i class="papi red"></i><i class="papi red"></i><i class="papi white"></i><i class="papi white"></i>
-          </div>
+        <div class="phase-track">
+          <div class="phase-fill" id="landingRailFill"></div>
         </div>
       </div>
     </div>
