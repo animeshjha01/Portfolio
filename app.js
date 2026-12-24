@@ -884,272 +884,593 @@
     window.addEventListener('scroll', updateScrollTarget, { passive: true });
   }
 
-  // ---------- 9. AIRBUS A350-1000 FLIGHT PHYSICS (TAKEOFF -> PORTFOLIO DRAG -> LANDING) ----------
+  // ---------- 9. REAL-VIDEO A350-1000 FLIGHT ENGINE (CANVAS INPAINT + SILKY CROSSFADE TRANSITIONS) ----------
   const a350Craft = document.getElementById('a350Craft');
   const a350Gear = document.getElementById('a350Gear');
   const a350Thrust = document.getElementById('a350Thrust');
   const a350Spoilers = document.getElementById('a350Spoilers');
-  const touchdownSmoke = document.getElementById('touchdownSmoke');
   const towPath = document.getElementById('towPath');
   const hudPhase = document.getElementById('hudPhase');
   const hudSpeed = document.getElementById('hudSpeed');
+  const hudAlt = document.getElementById('hudAlt');
+  const hudVs = document.getElementById('hudVs');
   const hudPitch = document.getElementById('hudPitch');
+
   const takeoffSection = document.getElementById('takeoff-runway');
-  const takeoffStrip = document.getElementById('takeoffStrip');
-  const takeoffCenterline = document.getElementById('takeoffCenterline');
+  const takeoffStage = document.getElementById('takeoffStage');
+  const takeoffVideo = document.getElementById('takeoffVideo');
+  const takeoffCanvas = document.getElementById('takeoffCanvas');
+  const takeoffIntro = document.getElementById('takeoffIntro');
+  const takeoffRailFill = document.getElementById('takeoffRailFill');
+
   const landingSection = document.getElementById('landing-runway');
-  const landingStrip = document.getElementById('landingStrip');
-  const landingCenterline = document.getElementById('landingCenterline');
+  const landingStage = document.getElementById('landingStage');
+  const landingVideo = document.getElementById('landingVideo');
+  const landingCanvas = document.getElementById('landingCanvas');
+  const landingIntro = document.getElementById('landingIntro');
   const landingStatusText = document.getElementById('landingStatusText');
+  const landingRailFill = document.getElementById('landingRailFill');
+
   const portfolioContent = document.getElementById('portfolioContent');
   const scrollBgStage = document.querySelector('.scroll-bg-stage');
   const navbarEl = document.getElementById('navbar');
 
-  if (a350Craft && takeoffSection && landingSection) {
+  if (takeoffSection && landingSection) {
     const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-    const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-    const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    // Calibrated real-world Airbus A350-1000 physics keyframes (matched to video seconds 0..15)
+    const TAKEOFF_KF = [
+      { t: 0.0,  gs: 0,   alt: 0,    vs: 0,    pitch: 0.0,  phase: 'RWY 09L · READY' },
+      { t: 1.6,  gs: 6,   alt: 0,    vs: 0,    pitch: 0.0,  phase: 'RWY 09L · TOGA SPOOL-UP' },
+      { t: 2.6,  gs: 22,  alt: 0,    vs: 0,    pitch: 0.0,  phase: 'TAKEOFF ROLL · THRUST SET' },
+      { t: 4.5,  gs: 88,  alt: 0,    vs: 0,    pitch: 0.0,  phase: 'TAKEOFF ROLL · 80 KTS+' },
+      { t: 6.3,  gs: 148, alt: 0,    vs: 0,    pitch: 0.2,  phase: 'V1 · COMMITTED' },
+      { t: 6.9,  gs: 158, alt: 0,    vs: 0,    pitch: 3.5,  phase: 'VR · ROTATE' },
+      { t: 8.8,  gs: 170, alt: 8,    vs: 320,  pitch: 10.8, phase: 'VR · ROTATE' },
+      { t: 9.6,  gs: 176, alt: 35,   vs: 950,  pitch: 12.6, phase: 'VLOF · LIFTOFF' },
+      { t: 11.5, gs: 192, alt: 380,  vs: 2150, pitch: 14.0, phase: 'POSITIVE CLIMB · GEAR UP' },
+      { t: 13.5, gs: 214, alt: 1050, vs: 2600, pitch: 13.2, phase: 'INITIAL CLIMB · V2+' },
+      { t: 15.0, gs: 232, alt: 1650, vs: 2650, pitch: 12.4, phase: 'CLIMBOUT · TO FL370' }
+    ];
+
+    const LANDING_KF = [
+      { t: 0.0,  gs: 155, alt: 350, vs: -780, pitch: 2.1, phase: 'FINAL APPROACH · RWY 27R' },
+      { t: 2.0,  gs: 149, alt: 205, vs: -740, pitch: 2.4, phase: 'FINAL APPROACH · 3° GS' },
+      { t: 3.6,  gs: 143, alt: 65,  vs: -690, pitch: 2.8, phase: 'SHORT FINAL · 50 FT' },
+      { t: 4.6,  gs: 139, alt: 22,  vs: -380, pitch: 4.5, phase: 'FLARE · RETARD' },
+      { t: 5.4,  gs: 136, alt: 0,   vs: 0,    pitch: 5.4, phase: 'MAIN GEAR TOUCHDOWN' },
+      { t: 6.5,  gs: 124, alt: 0,   vs: 0,    pitch: 3.1, phase: 'TOUCHDOWN · SPOILERS' },
+      { t: 8.4,  gs: 98,  alt: 0,   vs: 0,    pitch: 0.2, phase: 'NOSE DOWN · REV THRUST' },
+      { t: 10.5, gs: 68,  alt: 0,   vs: 0,    pitch: 0.0, phase: 'AUTOBRAKE · ROLLOUT' },
+      { t: 13.0, gs: 28,  alt: 0,   vs: 0,    pitch: 0.0, phase: 'DECELERATING · RWY 27R' },
+      { t: 14.5, gs: 8,   alt: 0,   vs: 0,    pitch: 0.0, phase: 'TAXI SPEED · RWY 27R' },
+      { t: 15.0, gs: 0,   alt: 0,   vs: 0,    pitch: 0.0, phase: 'ARRIVED · RWY 27R' }
+    ];
+
+    function samplePhysics(kf, normProgress) {
+      const t = clamp(normProgress, 0, 1) * 15.0;
+      for (let i = 0; i < kf.length - 1; i++) {
+        const a = kf[i];
+        const b = kf[i + 1];
+        if (t >= a.t && t <= b.t) {
+          const u = (t - a.t) / Math.max(0.0001, b.t - a.t);
+          return {
+            gs: lerp(a.gs, b.gs, u),
+            alt: lerp(a.alt, b.alt, u),
+            vs: lerp(a.vs, b.vs, u),
+            pitch: lerp(a.pitch, b.pitch, u),
+            phase: u < 0.65 ? a.phase : b.phase
+          };
+        }
+      }
+      const last = kf[kf.length - 1];
+      return { gs: last.gs, alt: last.alt, vs: last.vs, pitch: last.pitch, phase: last.phase };
+    }
+
+    function formatAlt(altFt) {
+      const rounded = Math.round(altFt);
+      if (rounded >= 18000) return `FL${Math.round(rounded / 100)}`;
+      return `${rounded.toLocaleString('en-US')} FT`;
+    }
+
+    function formatVs(vsFpm) {
+      const r = Math.round(vsFpm / 50) * 50;
+      if (r === 0) return '0 FPM';
+      return `${r > 0 ? '+' : ''}${r.toLocaleString('en-US')} FPM`;
+    }
+
+    // Offscreen reusable elliptical alpha feather mask for seamless tarmac watermark inpainting
+    function createPatchRig() {
+      const pc = document.createElement('canvas');
+      pc.width = 160;
+      pc.height = 140;
+      const pctx = pc.getContext('2d');
+      return { canvas: pc, ctx: pctx };
+    }
+
+    function resizeVideoCanvas(canvas) {
+      if (!canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (!w || !h) return;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // Pre-bake seamless tarmac watermark removal once per frame (zero blur cost while scrolling!)
+    function createBakedFrameCanvas(video, capW, capH, wmNorm, patchRig) {
+      const fc = document.createElement('canvas');
+      fc.width = capW;
+      fc.height = capH;
+      const fctx = fc.getContext('2d');
+      const vidW = video.videoWidth || 1920;
+      const vidH = video.videoHeight || 1080;
+
+      fctx.drawImage(video, 0, 0, capW, capH);
+
+      const cx = wmNorm.x;
+      const cy = wmNorm.y;
+      const pwNorm = wmNorm.w;
+      const phNorm = wmNorm.h;
+
+      const dstX = capW * (cx - pwNorm / 2);
+      const dstY = capH * (cy - phNorm / 2);
+      const dstW = capW * pwNorm;
+      const dstH = capH * phNorm;
+
+      const pw = Math.max(48, Math.ceil(dstW));
+      const ph = Math.max(48, Math.ceil(dstH));
+      if (patchRig.canvas.width !== pw || patchRig.canvas.height !== ph) {
+        patchRig.canvas.width = pw;
+        patchRig.canvas.height = ph;
+      }
+
+      const pctx = patchRig.ctx;
+      pctx.save();
+      pctx.globalCompositeOperation = 'source-over';
+      pctx.clearRect(0, 0, pw, ph);
+
+      // Sample clean wet-tarmac donor pixels strictly away from the star (x: 0.77..0.855)
+      const sy = vidH * (cy - phNorm / 2);
+      const sh = vidH * phNorm;
+      const sw = vidW * (pwNorm * 0.92);
+      const leftSx = vidW * Math.max(0, cx - pwNorm / 2 - pwNorm * 1.05);
+      const lowerSy = vidH * Math.min(1 - phNorm * 0.6, cy + phNorm / 2 + 0.01);
+      const lowerSh = vidH * Math.min(phNorm * 0.6, 1 - lowerSy / vidH);
+
+      pctx.filter = 'blur(3px)';
+      pctx.globalAlpha = 1;
+      pctx.drawImage(video, leftSx, sy, sw, sh, -4, -4, pw + 8, ph + 8);
+      if (lowerSh > 4) {
+        pctx.globalAlpha = 0.28;
+        pctx.drawImage(video, leftSx + sw * 0.15, lowerSy, sw * 0.85, lowerSh, -4, -4, pw + 8, ph + 8);
+      }
+      pctx.filter = 'none';
+      pctx.globalAlpha = 1;
+
+      pctx.globalCompositeOperation = 'destination-in';
+      const grad = pctx.createRadialGradient(pw / 2, ph / 2, Math.min(pw, ph) * 0.28, pw / 2, ph / 2, Math.max(pw, ph) * 0.5);
+      grad.addColorStop(0, 'rgba(0,0,0,1)');
+      grad.addColorStop(0.68, 'rgba(0,0,0,0.96)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      pctx.fillStyle = grad;
+      pctx.beginPath();
+      pctx.ellipse(pw / 2, ph / 2, pw * 0.49, ph * 0.49, 0, 0, Math.PI * 2);
+      pctx.fill();
+      pctx.restore();
+
+      fctx.drawImage(patchRig.canvas, dstX, dstY, dstW, dstH);
+      return fc;
+    }
+
+    function drawCoverSource(canvas, src, srcW, srcH) {
+      if (!canvas || !src || !srcW || !srcH) return;
+      const cw = window.innerWidth;
+      const ch = window.innerHeight;
+      if (!cw || !ch) return;
+      const ctx = canvas.getContext('2d');
+      const scale = Math.max(cw / srcW, ch / srcH);
+      const dw = srcW * scale;
+      const dh = srcH * scale;
+      const dx = (cw - dw) / 2;
+      const dy = (ch - dh) / 2;
+      ctx.drawImage(src, dx, dy, dw, dh);
+    }
+
+    function createVideoScrubber(video, canvas, wmNorm, label) {
+      const FRAME_SLOTS = 96;
+      const rig = createPatchRig();
+      const scratch = document.createElement('canvas');
+      const sctx = scratch.getContext('2d');
+      const cache = new Array(FRAME_SLOTS).fill(null);
+
+      const scrubber = {
+        targetProgress: 0,
+        smoothProgress: 0,
+        duration: 15,
+        ready: false,
+        capW: 1280,
+        capH: 720,
+        loadedCount: 0,
+        lastDrawnKey: '',
+        extracting: false,
+        extracted: false,
+        onExtractDone: null,
+        findNearest(idx) {
+          if (cache[idx]?.complete && cache[idx].naturalWidth > 0) return { img: cache[idx], idx };
+          for (let offset = 1; offset < FRAME_SLOTS; offset++) {
+            const r = idx + offset;
+            if (r < FRAME_SLOTS && cache[r]?.complete && cache[r].naturalWidth > 0) return { img: cache[r], idx: r };
+            const l = idx - offset;
+            if (l >= 0 && cache[l]?.complete && cache[l].naturalWidth > 0) return { img: cache[l], idx: l };
+          }
+          return null;
+        },
+        draw(force = false) {
+          if (!canvas) return;
+          const idx = Math.round(clamp(scrubber.smoothProgress, 0, 1) * (FRAME_SLOTS - 1));
+          const hit = scrubber.findNearest(idx);
+          if (hit) {
+            const key = `c-${hit.idx}`;
+            if (force || scrubber.lastDrawnKey !== key) {
+              drawCoverSource(canvas, hit.img, hit.img.naturalWidth, hit.img.naturalHeight);
+              scrubber.lastDrawnKey = key;
+            }
+          } else if (video && video.readyState >= 2) {
+            // Fast initial fallback before first cached frames arrive (no blur cost!)
+            const baked = createBakedFrameCanvas(video, scrubber.capW, scrubber.capH, wmNorm, rig);
+            drawCoverSource(canvas, baked, baked.width, baked.height);
+            scrubber.lastDrawnKey = `v-${video.currentTime.toFixed(2)}`;
+          }
+        },
+        captureCurrentFrame(slotIdx) {
+          if (!video || video.readyState < 2 || cache[slotIdx]) return;
+          const cw = scrubber.capW;
+          const ch = scrubber.capH;
+          if (scratch.width !== cw || scratch.height !== ch) {
+            scratch.width = cw;
+            scratch.height = ch;
+          }
+          const baked = createBakedFrameCanvas(video, cw, ch, wmNorm, rig);
+          sctx.clearRect(0, 0, cw, ch);
+          sctx.drawImage(baked, 0, 0);
+
+          // Store as compact async-decoded JPEG blob (~40KB/frame) for 0ms scrub lag
+          cache[slotIdx] = { pending: true };
+          scratch.toBlob((blob) => {
+            if (!blob) {
+              cache[slotIdx] = null;
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.decoding = 'async';
+            img.onload = () => {
+              cache[slotIdx] = img;
+              scrubber.loadedCount += 1;
+              if (slotIdx === 0 || scrubber.loadedCount === 1 || Math.abs(Math.round(scrubber.smoothProgress * (FRAME_SLOTS - 1)) - slotIdx) <= 1) {
+                scrubber.draw(true);
+              }
+            };
+            img.src = url;
+          }, 'image/jpeg', 0.74);
+        },
+        startExtraction() {
+          if (!video || scrubber.extracting || scrubber.extracted) return;
+          scrubber.extracting = true;
+
+          const startPlay = () => {
+            const vidW = video.videoWidth || 1920;
+            const vidH = video.videoHeight || 1080;
+            const maxW = window.innerWidth <= 960 ? 854 : 1152;
+            const scale = Math.min(1, maxW / vidW);
+            scrubber.capW = Math.round(vidW * scale);
+            scrubber.capH = Math.round(vidH * scale);
+            scrubber.duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 15;
+            scrubber.ready = true;
+
+            // Play forward at 2.8x muted so Chrome's hardware decoder emits frames sequentially (50x faster than random seeks)
+            video.muted = true;
+            video.playbackRate = 2.8;
+            video.currentTime = 0;
+
+            const onFrame = () => {
+              if (!scrubber.extracting) return;
+              const p = clamp(video.currentTime / Math.max(0.1, scrubber.duration), 0, 1);
+              const slot = Math.min(FRAME_SLOTS - 1, Math.round(p * (FRAME_SLOTS - 1)));
+              scrubber.captureCurrentFrame(slot);
+              if (video.ended || p >= 0.995) {
+                finish();
+                return;
+              }
+              if (typeof video.requestVideoFrameCallback === 'function') {
+                video.requestVideoFrameCallback(onFrame);
+              } else {
+                setTimeout(onFrame, 60);
+              }
+            };
+
+            const finish = () => {
+              if (scrubber.extracted) return;
+              scrubber.extracting = false;
+              scrubber.extracted = true;
+              video.pause();
+              video.playbackRate = 1;
+              scrubber.draw(true);
+              if (typeof scrubber.onExtractDone === 'function') {
+                scrubber.onExtractDone();
+              }
+            };
+
+            video.addEventListener('ended', finish, { once: true });
+            const p = video.play();
+            if (p && typeof p.then === 'function') {
+              p.then(() => {
+                if (typeof video.requestVideoFrameCallback === 'function') {
+                  video.requestVideoFrameCallback(onFrame);
+                } else {
+                  setTimeout(onFrame, 40);
+                }
+              }).catch(() => {
+                // Fallback if autoplay blocked: keep scrubbing video directly
+                scrubber.extracting = false;
+                if (typeof scrubber.onExtractDone === 'function') scrubber.onExtractDone();
+              });
+            }
+          };
+
+          if (video.readyState >= 2) startPlay();
+          else video.addEventListener('loadeddata', startPlay, { once: true });
+        }
+      };
+
+      if (!video || !canvas) return scrubber;
+      resizeVideoCanvas(canvas);
+      video.addEventListener('loadeddata', () => {
+        scrubber.ready = true;
+        scrubber.captureCurrentFrame(0);
+        scrubber.draw(true);
+      }, { once: true });
+      video.addEventListener('seeked', () => {
+        if (!scrubber.extracting && scrubber.loadedCount < 10) scrubber.draw(true);
+      });
+
+      return scrubber;
+    }
+
+    // Verified Veo/Gemini star bounds on both 16:9 clips (baked cleanly out of every cached frame)
+    const takeoffScrub = createVideoScrubber(takeoffVideo, takeoffCanvas, { x: 0.906, y: 0.844, w: 0.088, h: 0.145 }, 'takeoff');
+    const landingScrub = createVideoScrubber(landingVideo, landingCanvas, { x: 0.906, y: 0.844, w: 0.088, h: 0.145 }, 'landing');
+
+    // Extract takeoff frames first (~5s background forward decode), then landing frames automatically
+    takeoffScrub.onExtractDone = () => landingScrub.startExtraction();
+    takeoffScrub.startExtraction();
 
     let flightRaf = null;
-    let smokedThisLanding = false;
+    const smoothHud = { gs: 0, alt: 0, vs: 0, pitch: 0, phase: 'RWY 09L · READY', targetGs: 0, targetAlt: 0, targetVs: 0, targetPitch: 0 };
+    const cruiseState = { x: 0, y: 0, pitch: -2, targetX: 0, targetY: 0, targetPitch: -2, visible: false, initialized: false };
 
-    const state = {
-      x: 0,
-      y: 0,
-      pitch: 0,
-      targetX: 0,
-      targetY: 0,
-      targetPitch: 0,
-      initialized: false
-    };
+    function setStageVisual(stage, opacity, scale) {
+      if (!stage) return;
+      const clampedOp = clamp(opacity, 0, 1);
+      stage.style.opacity = clampedOp.toFixed(3);
+      stage.style.visibility = clampedOp > 0.01 ? 'visible' : 'hidden';
+      stage.style.pointerEvents = clampedOp > 0.45 ? 'auto' : 'none';
+      stage.style.transform = scale !== 1 ? `scale3d(${scale.toFixed(4)}, ${scale.toFixed(4)}, 1)` : 'none';
+    }
 
-    function computeFlightTargets() {
+    function updateFlightState() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const craftW = a350Craft.offsetWidth || 320;
-      const craftH = a350Craft.offsetHeight || 104;
-
-      // Exact main gear pivot offset inside #a350Craft (matches CSS transform-origin 51.087% 88.667%)
-      const pivotX = craftW * 0.51087;
-      const pivotY = craftH * 0.88667;
-
       const takeoffRect = takeoffSection.getBoundingClientRect();
-      const takeoffStripRect = takeoffStrip.getBoundingClientRect();
       const landingRect = landingSection.getBoundingClientRect();
-      const landingStripRect = landingStrip.getBoundingClientRect();
 
-      const tOff = clamp(-takeoffRect.top / Math.max(1, takeoffSection.offsetHeight - vh * 0.25), 0, 1);
-      // tLand starts as landing-runway enters viewport; runway locks at top=0 by tLand=0.50
-      const tLand = clamp((vh - landingRect.top) / Math.max(1, landingSection.offsetHeight), 0, 1);
+      const takeoffRunwaySpan = Math.max(1, takeoffSection.offsetHeight - vh);
+      const landingRunwaySpan = Math.max(1, landingSection.offsetHeight - vh);
 
-      const cruiseY = Math.max(84, vh * 0.14);
-      const takeoffSurfaceY = takeoffStripRect.top + 44;
-      const landingSurfaceY = landingStripRect.top + 44;
+      // Pinned takeoff video progress [0..1]
+      const tOff = clamp(-takeoffRect.top / takeoffRunwaySpan, 0, 1);
+      // Smooth crossfade out of takeoff into portfolio as takeoffSection leaves viewport [0..1]
+      const tTakeoffExit = takeoffRect.bottom < vh ? clamp((vh - takeoffRect.bottom) / vh, 0, 1) : 0;
 
-      let gearRetracted = false;
-      let spoilersDeployed = false;
-      let thrustLevel = 0.18;
-      let phaseText = 'RWY 09L · READY';
-      let speedKts = 0;
-      let towActive = false;
+      // Smooth crossfade into landing video as landingSection enters viewport [0..1]
+      const tLandingEnter = landingRect.top < vh ? clamp((vh - landingRect.top) / vh, 0, 1) : 0;
+      // Pinned landing video progress [0..1]
+      const tLand = landingRect.top <= 0 ? clamp(-landingRect.top / landingRunwaySpan, 0, 1) : 0;
+
+      takeoffScrub.targetProgress = tOff;
+      landingScrub.targetProgress = tLand;
+
+      if (takeoffRailFill) takeoffRailFill.style.width = `${(tOff * 100).toFixed(2)}%`;
+      if (landingRailFill) landingRailFill.style.width = `${(tLand * 100).toFixed(2)}%`;
+
+      // Smooth fade of takeoff intro title once roll begins
+      if (takeoffIntro) {
+        const introOpacity = clamp(1 - (tOff - 0.08) / 0.18, 0, 1);
+        takeoffIntro.style.opacity = introOpacity.toFixed(3);
+        takeoffIntro.style.transform = `translate3d(0, ${(-(1 - introOpacity) * 26).toFixed(1)}px, 0)`;
+        takeoffIntro.style.pointerEvents = introOpacity > 0.15 ? 'auto' : 'none';
+      }
+
+      // Compute eased crossfades for Scene 1 -> Scene 2 and Scene 2 -> Scene 3
+      const exitEase = easeInOutCubic(tTakeoffExit);
+      // Delay landing crossfade slightly so #contact stays 100% crisp until you scroll past the footer
+      const enterEase = easeInOutCubic(clamp((tLandingEnter - 0.12) / 0.88, 0, 1));
+
+      const takeoffOpacity = tTakeoffExit > 0 ? 1 - exitEase : 1;
+      const landingOpacity = tLandingEnter > 0 ? enterEase : 0;
+
+      setStageVisual(takeoffStage, takeoffOpacity, 1 + exitEase * 0.045);
+      setStageVisual(landingStage, landingOpacity, 1.045 - enterEase * 0.045);
+
+      // Portfolio & portrait background fade smoothly opposite the fixed video stages
+      let bgOpacity = 0;
+      let navOpacity = 0;
+      let portfolioOpacity = 0;
       let portfolioShiftY = 0;
-      let portfolioOpacity = 1;
-      let bgOpacity = 1;
-      let navOpacity = 1;
+      let showCruiser = false;
 
-      if (tOff < 1) {
-        // PHASE 1: PURE FLIGHT SCENE -> TAKEOFF FROM RWY 09L -> DRAG PORTFOLIO IN
-        smokedThisLanding = false;
-        if (touchdownSmoke) touchdownSmoke.classList.remove('puff');
-
-        const startWheelX = Math.max(craftW * 0.55, vw * 0.16);
-
-        if (tOff < 0.35) {
-          // 1a. Takeoff Roll (quadratic acceleration x = 0.5 * a * t^2)
-          const u = tOff / 0.35;
-          const rollDist = vw * 0.22;
-          state.targetX = startWheelX + u * u * rollDist - pivotX;
-          state.targetY = takeoffSurfaceY - pivotY;
-          state.targetPitch = 0;
-          speedKts = Math.round(u * 155);
-          thrustLevel = 0.3 + 0.7 * u;
-          phaseText = u < 0.05 ? 'RWY 09L · READY' : 'TAKEOFF ROLL';
-          portfolioShiftY = 180;
-          portfolioOpacity = 0;
-          bgOpacity = 0;
-          navOpacity = 0;
-          if (takeoffCenterline) {
-            takeoffCenterline.style.backgroundPositionX = `${-(u * u * 520)}px`;
-          }
-        } else if (tOff < 0.55) {
-          // 1b. VR Rotation around main landing gear pivot
-          const u = (tOff - 0.35) / 0.2;
-          const rollDist = vw * 0.22 + u * (vw * 0.1);
-          state.targetX = startWheelX + rollDist - pivotX;
-          state.targetY = takeoffSurfaceY - pivotY;
-          state.targetPitch = -11.5 * easeOut(u);
-          speedKts = 155 + Math.round(u * 25);
-          thrustLevel = 1.0;
-          phaseText = 'V1 · ROTATE';
-          portfolioShiftY = 180;
-          portfolioOpacity = 0;
-          bgOpacity = 0;
-          navOpacity = 0;
-          if (takeoffCenterline) {
-            takeoffCenterline.style.backgroundPositionX = `${-(520 + u * 280)}px`;
-          }
+      if (takeoffRect.bottom > vh) {
+        // Scene 1: Pure takeoff video
+        const phys = samplePhysics(TAKEOFF_KF, tOff);
+        smoothHud.phase = phys.phase;
+        smoothHud.targetGs = phys.gs;
+        smoothHud.targetAlt = phys.alt;
+        smoothHud.targetVs = phys.vs;
+        smoothHud.targetPitch = phys.pitch;
+        portfolioOpacity = 0;
+        portfolioShiftY = 64;
+      } else if (landingRect.top > 0) {
+        // Scene 2: Portfolio revealed seamlessly via crossfade & cubic glide
+        const rev = easeOutCubic(tTakeoffExit);
+        if (tTakeoffExit < 1) {
+          bgOpacity = exitEase;
+          portfolioOpacity = exitEase;
+          portfolioShiftY = 64 * (1 - rev);
+          navOpacity = clamp((exitEase - 0.15) / 0.75, 0, 1);
         } else {
-          // 1c. Liftoff & Climbout — A350-1000 drags portfolio into view
-          const u = (tOff - 0.55) / 0.45;
-          const climbU = easeInOut(u);
-          state.targetX = startWheelX + vw * 0.32 - climbU * (vw * 0.14) - pivotX;
-          state.targetY = takeoffSurfaceY + (cruiseY - takeoffSurfaceY) * climbU - pivotY;
-          state.targetPitch = -11.5 + 8 * climbU;
-          gearRetracted = u > 0.2;
-          speedKts = 180 + Math.round(u * 100);
-          thrustLevel = 0.94;
-          phaseText = 'AIRBORNE · DRAGGING PORTFOLIO';
-          towActive = u > 0.12;
-          portfolioShiftY = 180 * (1 - climbU);
-          portfolioOpacity = clamp((u - 0.15) / 0.65, 0, 1);
-          bgOpacity = clamp((u - 0.2) / 0.65, 0, 1);
-          navOpacity = clamp((u - 0.35) / 0.5, 0, 1);
+          bgOpacity = 1 - enterEase;
+          portfolioOpacity = 1 - enterEase * 0.92;
+          portfolioShiftY = -28 * enterEase;
+          navOpacity = 1 - enterEase;
         }
-      } else if (tLand <= 0.01) {
-        // PHASE 2: CRUISE & PORTFOLIO DRAG
-        smokedThisLanding = false;
-        if (touchdownSmoke) touchdownSmoke.classList.remove('puff');
 
-        const cruiseStart = takeoffSection.offsetHeight - vh * 0.25;
-        const cruiseEnd = Math.max(cruiseStart + 1, document.documentElement.scrollHeight - vh - landingSection.offsetHeight * 0.88);
+        const cruiseStart = takeoffSection.offsetHeight;
+        const cruiseEnd = Math.max(cruiseStart + 1, document.documentElement.scrollHeight - landingSection.offsetHeight - vh * 0.25);
         const cProg = clamp((window.scrollY - cruiseStart) / (cruiseEnd - cruiseStart), 0, 1);
 
-        const glideX = vw * 0.18 + cProg * (vw * 0.18);
-        const waveY = Math.sin(cProg * Math.PI * 3) * 7;
-        state.targetX = glideX - pivotX;
-        state.targetY = cruiseY + waveY - pivotY;
-        state.targetPitch = -2.2 + Math.cos(cProg * Math.PI * 3) * 1.1;
-        gearRetracted = true;
-        thrustLevel = 0.65;
-        speedKts = 485;
-        phaseText = `CRUISE · ${Math.round(cProg * 100)}%`;
-        towActive = true;
-        portfolioShiftY = 0;
-        portfolioOpacity = 1;
-        bgOpacity = 1;
-        navOpacity = 1;
-      } else {
-        // PHASE 3: FINAL APPROACH (NOSE DOWN) -> GROUND EFFECT FLARE -> TOUCHDOWN -> ROLLOUT ON LOCKED RWY 27R
-        bgOpacity = clamp(1 - tLand * 2.4, 0, 1);
-        navOpacity = 1;
-        if (tLand < 0.48) {
-          // 3a. 3-degree Glideslope Descent: steady nose-down attitude (+5.5 deg) while runway rises & locks
-          const u = tLand / 0.48;
-          const glideslopeU = easeInOut(u);
-          const approachX = vw * 0.18 + u * (vw * 0.22);
-          const targetAlt = (landingSurfaceY - 22) - cruiseY;
-          state.targetX = approachX - pivotX;
-          state.targetY = cruiseY + targetAlt * glideslopeU - pivotY;
-          state.targetPitch = -2.0 + 7.5 * Math.min(1, u * 1.4);
-          gearRetracted = u < 0.15;
-          spoilersDeployed = false;
-          speedKts = Math.round(235 - u * 85);
-          thrustLevel = 0.35;
-          phaseText = 'FINAL APPROACH · GEAR DOWN';
-          if (landingStatusText) landingStatusText.textContent = 'On 3° glideslope — nose down, landing gear extended for RWY 27R.';
-        } else if (tLand < 0.60) {
-          // 3b. Ground-effect Flare on locked runway: sink rate cushions, pitch flares (+5.5 -> -5.0 deg)
-          const u = (tLand - 0.48) / 0.12;
-          const flareU = easeOut(u);
-          const flareX = vw * 0.40 + u * (vw * 0.08);
-          state.targetX = flareX - pivotX;
-          state.targetY = (landingSurfaceY - 22) + 22 * flareU - pivotY;
-          state.targetPitch = 5.5 - 10.5 * flareU;
-          gearRetracted = false;
-          spoilersDeployed = false;
-          speedKts = Math.round(150 - u * 12);
-          thrustLevel = 0.2;
-          phaseText = 'FLARE · RWY 27R';
-          if (landingStatusText) landingStatusText.textContent = 'Flaring in ground effect for main-gear touchdown.';
-        } else if (tLand < 0.74) {
-          // 3c. Main-Gear Touchdown, Oleo Compression & Spoilers + Nose Gear Lowering
-          const u = (tLand - 0.60) / 0.14;
-          const touchX = vw * 0.48 + u * (vw * 0.09);
-          // Subtle 3px oleo-strut compression bounce right after touchdown
-          const oleo = Math.sin(Math.min(1, u * 2.2) * Math.PI) * 3;
-          state.targetX = touchX - pivotX;
-          state.targetY = landingSurfaceY + oleo - pivotY;
-          state.targetPitch = -5.0 * (1 - easeOut(u));
-          gearRetracted = false;
-          spoilersDeployed = true;
-          speedKts = Math.round(138 - u * 52);
-          thrustLevel = 0.55; // Reverse thrust spool
-          phaseText = 'TOUCHDOWN · REVERSE THRUST';
-          if (!smokedThisLanding && touchdownSmoke) {
-            smokedThisLanding = true;
-            touchdownSmoke.classList.remove('puff');
-            void touchdownSmoke.offsetWidth;
-            touchdownSmoke.classList.add('puff');
-          }
-          if (landingCenterline) {
-            landingCenterline.style.backgroundPositionX = `${-(u * 260)}px`;
-          }
-          if (landingStatusText) landingStatusText.textContent = 'Main gear touchdown — spoilers deployed, nose gear settling.';
+        if (cProg < 0.22) {
+          const u = cProg / 0.22;
+          smoothHud.targetAlt = lerp(1650, 35000, Math.pow(u, 0.85));
+          smoothHud.targetGs = lerp(232, 488, u);
+          smoothHud.targetVs = lerp(2650, 1100, u);
+          smoothHud.targetPitch = lerp(12.4, 2.2, u);
+          smoothHud.phase = smoothHud.targetAlt >= 18000 ? `CLIMB · ${formatAlt(smoothHud.targetAlt)}` : 'CLIMB · TO FL350';
+        } else if (cProg < 0.72) {
+          const u = (cProg - 0.22) / 0.5;
+          smoothHud.targetAlt = lerp(35000, 37000, u);
+          smoothHud.targetGs = 488;
+          smoothHud.targetVs = 0;
+          smoothHud.targetPitch = 2.0 + Math.sin(u * Math.PI * 2) * 0.15;
+          smoothHud.phase = `CRUISE · M 0.85 · ${Math.round(cProg * 100)}%`;
         } else {
-          // 3d. Deceleration Rollout & Safe Stop on RWY 27R
-          const u = (tLand - 0.74) / 0.26;
-          const decel = 1 - Math.pow(1 - u, 2.2);
-          const stopX = vw * 0.57 + decel * (vw * 0.14);
-          state.targetX = stopX - pivotX;
-          state.targetY = landingSurfaceY - pivotY;
-          state.targetPitch = 0;
-          gearRetracted = false;
-          spoilersDeployed = u < 0.85;
-          speedKts = Math.round(86 * (1 - decel));
-          thrustLevel = 0.14 * (1 - u);
-          phaseText = speedKts < 5 ? 'PARKED · RWY 27R' : 'ROLLOUT · BRAKING';
-          if (landingCenterline) {
-            landingCenterline.style.backgroundPositionX = `${-(260 + decel * 280)}px`;
+          const u = (cProg - 0.72) / 0.28;
+          smoothHud.targetAlt = lerp(37000, 350, Math.pow(u, 0.78));
+          smoothHud.targetGs = lerp(488, 155, Math.pow(u, 1.1));
+          smoothHud.targetVs = u < 0.82 ? lerp(-1450, -1850, Math.sin(u * Math.PI)) : lerp(-1650, -780, (u - 0.82) / 0.18);
+          smoothHud.targetPitch = lerp(2.0, -0.8, u * 0.7);
+          smoothHud.phase = smoothHud.targetAlt < 2500 ? 'APPROACH · RWY 27R' : `DESCENT · ${formatAlt(smoothHud.targetAlt)}`;
+        }
+
+        showCruiser = tTakeoffExit > 0.75 && tLandingEnter < 0.25;
+        if (a350Craft) {
+          const craftW = a350Craft.offsetWidth || 148;
+          const craftH = a350Craft.offsetHeight || 48;
+          cruiseState.targetX = lerp(vw * 0.08, vw * 0.68, cProg) - craftW * 0.5;
+          cruiseState.targetY = 66 + Math.sin(cProg * Math.PI * 3) * 5 - craftH * 0.5;
+          cruiseState.targetPitch = -smoothHud.targetPitch * 0.6;
+        }
+      } else {
+        // Scene 3: Pure landing video (pinned & locked on RWY 27R)
+        const phys = samplePhysics(LANDING_KF, tLand);
+        smoothHud.phase = phys.phase;
+        smoothHud.targetGs = phys.gs;
+        smoothHud.targetAlt = phys.alt;
+        smoothHud.targetVs = phys.vs;
+        smoothHud.targetPitch = phys.pitch;
+        bgOpacity = 0;
+        navOpacity = 0;
+        portfolioOpacity = 0;
+
+        if (landingStatusText) {
+          if (tLand < 0.24) {
+            landingStatusText.textContent = 'On 3° glideslope — descending toward wet Runway 27R.';
+          } else if (tLand < 0.36) {
+            landingStatusText.textContent = 'Flaring over wet threshold for main-gear touchdown.';
+          } else if (tLand < 0.56) {
+            landingStatusText.textContent = 'Main gear touchdown — spoilers deployed & reverse thrust active.';
+          } else if (tLand < 0.94) {
+            landingStatusText.textContent = 'Decelerating smoothly along wet Runway 27R.';
+          } else {
+            landingStatusText.textContent = 'Touchdown confirmed — Flight AJ-350 arrived safely at RWY 27R.';
           }
-          if (landingStatusText) {
-            landingStatusText.textContent =
-              speedKts < 5
-                ? 'Touchdown confirmed — Flight AJ-350 parked safely on RWY 27R.'
-                : 'Decelerating smoothly along RWY 27R.';
-          }
+        }
+        if (landingIntro) {
+          const showArrival = tLand < 0.14 || tLand > 0.72;
+          landingIntro.style.opacity = showArrival ? '1' : '0';
+          landingIntro.style.pointerEvents = showArrival ? 'auto' : 'none';
         }
       }
 
-      if (a350Gear) a350Gear.classList.toggle('retracted', gearRetracted);
-      if (a350Spoilers) a350Spoilers.classList.toggle('deployed', spoilersDeployed);
-      if (a350Thrust) {
-        a350Thrust.style.opacity = String(thrustLevel);
-        a350Thrust.style.transform = `scaleX(${0.5 + thrustLevel * 0.9})`;
-      }
       if (portfolioContent) {
-        portfolioContent.style.transform = portfolioShiftY ? `translate3d(0, ${portfolioShiftY.toFixed(1)}px, 0)` : 'none';
-        portfolioContent.style.opacity = String(portfolioOpacity);
+        portfolioContent.style.opacity = portfolioOpacity.toFixed(3);
+        portfolioContent.style.transform = Math.abs(portfolioShiftY) > 0.4 ? `translate3d(0, ${portfolioShiftY.toFixed(1)}px, 0)` : 'none';
+        portfolioContent.style.pointerEvents = portfolioOpacity > 0.35 ? 'auto' : 'none';
       }
-      if (scrollBgStage) {
-        scrollBgStage.style.opacity = String(bgOpacity);
-      }
+      if (scrollBgStage) scrollBgStage.style.opacity = bgOpacity.toFixed(3);
       if (navbarEl) {
-        navbarEl.style.opacity = String(navOpacity);
-        navbarEl.style.pointerEvents = navOpacity > 0.1 ? 'auto' : 'none';
-      }
-      if (hudPhase) hudPhase.textContent = phaseText;
-      if (hudSpeed) hudSpeed.textContent = `${speedKts} KTS`;
-      if (hudPitch) hudPitch.textContent = `${(-state.targetPitch).toFixed(1)}°`;
-
-      if (!state.initialized) {
-        state.x = state.targetX;
-        state.y = state.targetY;
-        state.pitch = state.targetPitch;
-        state.initialized = true;
+        navbarEl.style.opacity = navOpacity.toFixed(3);
+        navbarEl.style.pointerEvents = navOpacity > 0.2 ? 'auto' : 'none';
       }
 
-      state.towActive = towActive;
+      cruiseState.visible = showCruiser;
+      if (a350Craft) a350Craft.style.opacity = showCruiser ? '0.78' : '0';
+      if (a350Gear) a350Gear.classList.add('retracted');
+      if (a350Spoilers) a350Spoilers.classList.remove('deployed');
+      if (a350Thrust) {
+        a350Thrust.style.opacity = '0.55';
+        a350Thrust.style.transform = 'scaleX(0.95)';
+      }
+
+      if (!cruiseState.initialized) {
+        cruiseState.x = cruiseState.targetX;
+        cruiseState.y = cruiseState.targetY;
+        cruiseState.pitch = cruiseState.targetPitch;
+        smoothHud.gs = smoothHud.targetGs;
+        smoothHud.alt = smoothHud.targetAlt;
+        smoothHud.vs = smoothHud.targetVs;
+        smoothHud.pitch = smoothHud.targetPitch;
+        cruiseState.initialized = true;
+      }
+
       scheduleFlightLoop();
+    }
+
+    function stepVideoScrub(video, scrub) {
+      if (!scrub) return false;
+      const diff = scrub.targetProgress - scrub.smoothProgress;
+      let moving = false;
+      if (Math.abs(diff) > 0.0005) {
+        scrub.smoothProgress += diff * 0.2;
+        moving = true;
+      } else {
+        scrub.smoothProgress = scrub.targetProgress;
+      }
+
+      if (scrub.loadedCount >= 10) {
+        // Zero-lag 60fps cached-frame playback (instant forward & reverse!)
+        scrub.draw(false);
+        return moving;
+      }
+
+      // Brief fallback only while first frames extract (skip seeking if extractor is playing forward)
+      if (!video || !scrub.ready || scrub.extracting) return moving;
+      const maxT = Math.max(0.1, scrub.duration - 0.05);
+      const desiredTime = clamp(scrub.smoothProgress * maxT, 0, maxT);
+      if (Math.abs(video.currentTime - desiredTime) > 0.04) {
+        moving = true;
+        if (!video.seeking) {
+          try { video.currentTime = desiredTime; } catch {}
+        }
+      }
+      if (video.seeking) moving = true;
+      return moving;
     }
 
     function scheduleFlightLoop() {
@@ -1159,45 +1480,83 @@
 
     function flightLoop() {
       flightRaf = null;
-      const dx = state.targetX - state.x;
-      const dy = state.targetY - state.y;
-      const dp = state.targetPitch - state.pitch;
+      const tMoving = stepVideoScrub(takeoffVideo, takeoffScrub);
+      const lMoving = stepVideoScrub(landingVideo, landingScrub);
 
-      if (Math.abs(dx) > 0.2 || Math.abs(dy) > 0.2 || Math.abs(dp) > 0.05) {
-        state.x += dx * 0.22;
-        state.y += dy * 0.22;
-        state.pitch += dp * 0.22;
-        scheduleFlightLoop();
+      // Smoothly damp telemetry HUD values alongside video inertial damping
+      const hDiff = Math.abs(smoothHud.targetGs - smoothHud.gs)
+        + Math.abs(smoothHud.targetAlt - smoothHud.alt) * 0.02
+        + Math.abs(smoothHud.targetVs - smoothHud.vs) * 0.05
+        + Math.abs(smoothHud.targetPitch - smoothHud.pitch) * 5;
+      let hMoving = false;
+      if (hDiff > 0.25) {
+        smoothHud.gs = lerp(smoothHud.gs, smoothHud.targetGs, 0.18);
+        smoothHud.alt = lerp(smoothHud.alt, smoothHud.targetAlt, 0.18);
+        smoothHud.vs = lerp(smoothHud.vs, smoothHud.targetVs, 0.18);
+        smoothHud.pitch = lerp(smoothHud.pitch, smoothHud.targetPitch, 0.18);
+        hMoving = true;
       } else {
-        state.x = state.targetX;
-        state.y = state.targetY;
-        state.pitch = state.targetPitch;
+        smoothHud.gs = smoothHud.targetGs;
+        smoothHud.alt = smoothHud.targetAlt;
+        smoothHud.vs = smoothHud.targetVs;
+        smoothHud.pitch = smoothHud.targetPitch;
       }
 
-      a350Craft.style.transform = `translate3d(${state.x.toFixed(2)}px, ${state.y.toFixed(2)}px, 0) rotate(${state.pitch.toFixed(2)}deg)`;
+      if (hudPhase) hudPhase.textContent = smoothHud.phase;
+      if (hudSpeed) hudSpeed.textContent = `${Math.round(smoothHud.gs)} KTS`;
+      if (hudAlt) hudAlt.textContent = formatAlt(smoothHud.alt);
+      if (hudVs) hudVs.textContent = formatVs(smoothHud.vs);
+      if (hudPitch) hudPitch.textContent = `${smoothHud.pitch >= 0 ? '+' : ''}${smoothHud.pitch.toFixed(1)}°`;
 
-      // Update tow-cable Bezier curve from A350 tail to top of portfolio
+      const dx = cruiseState.targetX - cruiseState.x;
+      const dy = cruiseState.targetY - cruiseState.y;
+      const dp = cruiseState.targetPitch - cruiseState.pitch;
+      let cMoving = false;
+      if (Math.abs(dx) > 0.2 || Math.abs(dy) > 0.2 || Math.abs(dp) > 0.05) {
+        cruiseState.x += dx * 0.18;
+        cruiseState.y += dy * 0.18;
+        cruiseState.pitch += dp * 0.18;
+        cMoving = true;
+      } else {
+        cruiseState.x = cruiseState.targetX;
+        cruiseState.y = cruiseState.targetY;
+        cruiseState.pitch = cruiseState.targetPitch;
+      }
+
+      if (a350Craft && cruiseState.visible) {
+        a350Craft.style.transform = `translate3d(${cruiseState.x.toFixed(2)}px, ${cruiseState.y.toFixed(2)}px, 0) rotate(${cruiseState.pitch.toFixed(2)}deg)`;
+      }
+
       if (towPath) {
-        if (state.towActive && portfolioContent) {
-          const craftW = a350Craft.offsetWidth || 320;
-          const craftH = a350Craft.offsetHeight || 104;
-          const tailX = state.x + craftW * 0.14;
-          const tailY = state.y + craftH * 0.62;
-          const portRect = portfolioContent.getBoundingClientRect();
-          const anchorX = Math.max(40, Math.min(window.innerWidth - 40, tailX - 70));
-          const anchorY = Math.max(tailY + 24, Math.min(window.innerHeight - 20, portRect.top + 14));
-          const ctrlX = (tailX + anchorX) / 2 - 20;
-          const ctrlY = (tailY + anchorY) / 2 + 18;
-          towPath.setAttribute('d', `M ${tailX.toFixed(1)} ${tailY.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${anchorX.toFixed(1)} ${anchorY.toFixed(1)}`);
-          towPath.style.opacity = '0.85';
+        if (cruiseState.visible && portfolioContent) {
+          const craftW = a350Craft.offsetWidth || 148;
+          const craftH = a350Craft.offsetHeight || 48;
+          const tailX = cruiseState.x + craftW * 0.14;
+          const tailY = cruiseState.y + craftH * 0.62;
+          const anchorX = Math.max(24, tailX - 58);
+          const anchorY = tailY + 26;
+          towPath.setAttribute('d', `M ${tailX.toFixed(1)} ${tailY.toFixed(1)} Q ${((tailX + anchorX) / 2).toFixed(1)} ${(tailY + 18).toFixed(1)} ${anchorX.toFixed(1)} ${anchorY.toFixed(1)}`);
+          towPath.style.opacity = '0.75';
         } else {
           towPath.style.opacity = '0';
         }
       }
+
+      if (tMoving || lMoving || hMoving || cMoving) {
+        scheduleFlightLoop();
+      }
     }
 
-    computeFlightTargets();
-    window.addEventListener('scroll', computeFlightTargets, { passive: true });
-    window.addEventListener('resize', computeFlightTargets);
+    function handleResize() {
+      resizeVideoCanvas(takeoffCanvas);
+      resizeVideoCanvas(landingCanvas);
+      takeoffScrub.draw(true);
+      landingScrub.draw(true);
+      updateFlightState();
+    }
+
+    updateFlightState();
+    window.addEventListener('scroll', updateFlightState, { passive: true });
+    window.addEventListener('resize', handleResize);
   }
 })();
