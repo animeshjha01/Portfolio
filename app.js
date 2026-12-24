@@ -883,4 +883,321 @@
     window.addEventListener('resize', resizeReelCanvas);
     window.addEventListener('scroll', updateScrollTarget, { passive: true });
   }
+
+  // ---------- 9. AIRBUS A350-1000 FLIGHT PHYSICS (TAKEOFF -> PORTFOLIO DRAG -> LANDING) ----------
+  const a350Craft = document.getElementById('a350Craft');
+  const a350Gear = document.getElementById('a350Gear');
+  const a350Thrust = document.getElementById('a350Thrust');
+  const a350Spoilers = document.getElementById('a350Spoilers');
+  const touchdownSmoke = document.getElementById('touchdownSmoke');
+  const towPath = document.getElementById('towPath');
+  const hudPhase = document.getElementById('hudPhase');
+  const hudSpeed = document.getElementById('hudSpeed');
+  const hudPitch = document.getElementById('hudPitch');
+  const takeoffSection = document.getElementById('takeoff-runway');
+  const takeoffStrip = document.getElementById('takeoffStrip');
+  const takeoffCenterline = document.getElementById('takeoffCenterline');
+  const landingSection = document.getElementById('landing-runway');
+  const landingStrip = document.getElementById('landingStrip');
+  const landingCenterline = document.getElementById('landingCenterline');
+  const landingStatusText = document.getElementById('landingStatusText');
+  const portfolioContent = document.getElementById('portfolioContent');
+  const scrollBgStage = document.querySelector('.scroll-bg-stage');
+  const navbarEl = document.getElementById('navbar');
+
+  if (a350Craft && takeoffSection && landingSection) {
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+    const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+    let flightRaf = null;
+    let smokedThisLanding = false;
+
+    const state = {
+      x: 0,
+      y: 0,
+      pitch: 0,
+      targetX: 0,
+      targetY: 0,
+      targetPitch: 0,
+      initialized: false
+    };
+
+    function computeFlightTargets() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const craftW = a350Craft.offsetWidth || 320;
+      const craftH = a350Craft.offsetHeight || 104;
+
+      // Exact main gear pivot offset inside #a350Craft (matches CSS transform-origin 51.087% 88.667%)
+      const pivotX = craftW * 0.51087;
+      const pivotY = craftH * 0.88667;
+
+      const takeoffRect = takeoffSection.getBoundingClientRect();
+      const takeoffStripRect = takeoffStrip.getBoundingClientRect();
+      const landingRect = landingSection.getBoundingClientRect();
+      const landingStripRect = landingStrip.getBoundingClientRect();
+
+      const tOff = clamp(-takeoffRect.top / Math.max(1, takeoffSection.offsetHeight - vh * 0.25), 0, 1);
+      // tLand starts as landing-runway enters viewport; runway locks at top=0 by tLand=0.50
+      const tLand = clamp((vh - landingRect.top) / Math.max(1, landingSection.offsetHeight), 0, 1);
+
+      const cruiseY = Math.max(84, vh * 0.14);
+      const takeoffSurfaceY = takeoffStripRect.top + 44;
+      const landingSurfaceY = landingStripRect.top + 44;
+
+      let gearRetracted = false;
+      let spoilersDeployed = false;
+      let thrustLevel = 0.18;
+      let phaseText = 'RWY 09L · READY';
+      let speedKts = 0;
+      let towActive = false;
+      let portfolioShiftY = 0;
+      let portfolioOpacity = 1;
+      let bgOpacity = 1;
+      let navOpacity = 1;
+
+      if (tOff < 1) {
+        // PHASE 1: PURE FLIGHT SCENE -> TAKEOFF FROM RWY 09L -> DRAG PORTFOLIO IN
+        smokedThisLanding = false;
+        if (touchdownSmoke) touchdownSmoke.classList.remove('puff');
+
+        const startWheelX = Math.max(craftW * 0.55, vw * 0.16);
+
+        if (tOff < 0.35) {
+          // 1a. Takeoff Roll (quadratic acceleration x = 0.5 * a * t^2)
+          const u = tOff / 0.35;
+          const rollDist = vw * 0.22;
+          state.targetX = startWheelX + u * u * rollDist - pivotX;
+          state.targetY = takeoffSurfaceY - pivotY;
+          state.targetPitch = 0;
+          speedKts = Math.round(u * 155);
+          thrustLevel = 0.3 + 0.7 * u;
+          phaseText = u < 0.05 ? 'RWY 09L · READY' : 'TAKEOFF ROLL';
+          portfolioShiftY = 180;
+          portfolioOpacity = 0;
+          bgOpacity = 0;
+          navOpacity = 0;
+          if (takeoffCenterline) {
+            takeoffCenterline.style.backgroundPositionX = `${-(u * u * 520)}px`;
+          }
+        } else if (tOff < 0.55) {
+          // 1b. VR Rotation around main landing gear pivot
+          const u = (tOff - 0.35) / 0.2;
+          const rollDist = vw * 0.22 + u * (vw * 0.1);
+          state.targetX = startWheelX + rollDist - pivotX;
+          state.targetY = takeoffSurfaceY - pivotY;
+          state.targetPitch = -11.5 * easeOut(u);
+          speedKts = 155 + Math.round(u * 25);
+          thrustLevel = 1.0;
+          phaseText = 'V1 · ROTATE';
+          portfolioShiftY = 180;
+          portfolioOpacity = 0;
+          bgOpacity = 0;
+          navOpacity = 0;
+          if (takeoffCenterline) {
+            takeoffCenterline.style.backgroundPositionX = `${-(520 + u * 280)}px`;
+          }
+        } else {
+          // 1c. Liftoff & Climbout — A350-1000 drags portfolio into view
+          const u = (tOff - 0.55) / 0.45;
+          const climbU = easeInOut(u);
+          state.targetX = startWheelX + vw * 0.32 - climbU * (vw * 0.14) - pivotX;
+          state.targetY = takeoffSurfaceY + (cruiseY - takeoffSurfaceY) * climbU - pivotY;
+          state.targetPitch = -11.5 + 8 * climbU;
+          gearRetracted = u > 0.2;
+          speedKts = 180 + Math.round(u * 100);
+          thrustLevel = 0.94;
+          phaseText = 'AIRBORNE · DRAGGING PORTFOLIO';
+          towActive = u > 0.12;
+          portfolioShiftY = 180 * (1 - climbU);
+          portfolioOpacity = clamp((u - 0.15) / 0.65, 0, 1);
+          bgOpacity = clamp((u - 0.2) / 0.65, 0, 1);
+          navOpacity = clamp((u - 0.35) / 0.5, 0, 1);
+        }
+      } else if (tLand <= 0.01) {
+        // PHASE 2: CRUISE & PORTFOLIO DRAG
+        smokedThisLanding = false;
+        if (touchdownSmoke) touchdownSmoke.classList.remove('puff');
+
+        const cruiseStart = takeoffSection.offsetHeight - vh * 0.25;
+        const cruiseEnd = Math.max(cruiseStart + 1, document.documentElement.scrollHeight - vh - landingSection.offsetHeight * 0.88);
+        const cProg = clamp((window.scrollY - cruiseStart) / (cruiseEnd - cruiseStart), 0, 1);
+
+        const glideX = vw * 0.18 + cProg * (vw * 0.18);
+        const waveY = Math.sin(cProg * Math.PI * 3) * 7;
+        state.targetX = glideX - pivotX;
+        state.targetY = cruiseY + waveY - pivotY;
+        state.targetPitch = -2.2 + Math.cos(cProg * Math.PI * 3) * 1.1;
+        gearRetracted = true;
+        thrustLevel = 0.65;
+        speedKts = 485;
+        phaseText = `CRUISE · ${Math.round(cProg * 100)}%`;
+        towActive = true;
+        portfolioShiftY = 0;
+        portfolioOpacity = 1;
+        bgOpacity = 1;
+        navOpacity = 1;
+      } else {
+        // PHASE 3: FINAL APPROACH (NOSE DOWN) -> GROUND EFFECT FLARE -> TOUCHDOWN -> ROLLOUT ON LOCKED RWY 27R
+        bgOpacity = clamp(1 - tLand * 2.4, 0, 1);
+        navOpacity = 1;
+        if (tLand < 0.48) {
+          // 3a. 3-degree Glideslope Descent: steady nose-down attitude (+5.5 deg) while runway rises & locks
+          const u = tLand / 0.48;
+          const glideslopeU = easeInOut(u);
+          const approachX = vw * 0.18 + u * (vw * 0.22);
+          const targetAlt = (landingSurfaceY - 22) - cruiseY;
+          state.targetX = approachX - pivotX;
+          state.targetY = cruiseY + targetAlt * glideslopeU - pivotY;
+          state.targetPitch = -2.0 + 7.5 * Math.min(1, u * 1.4);
+          gearRetracted = u < 0.15;
+          spoilersDeployed = false;
+          speedKts = Math.round(235 - u * 85);
+          thrustLevel = 0.35;
+          phaseText = 'FINAL APPROACH · GEAR DOWN';
+          if (landingStatusText) landingStatusText.textContent = 'On 3° glideslope — nose down, landing gear extended for RWY 27R.';
+        } else if (tLand < 0.60) {
+          // 3b. Ground-effect Flare on locked runway: sink rate cushions, pitch flares (+5.5 -> -5.0 deg)
+          const u = (tLand - 0.48) / 0.12;
+          const flareU = easeOut(u);
+          const flareX = vw * 0.40 + u * (vw * 0.08);
+          state.targetX = flareX - pivotX;
+          state.targetY = (landingSurfaceY - 22) + 22 * flareU - pivotY;
+          state.targetPitch = 5.5 - 10.5 * flareU;
+          gearRetracted = false;
+          spoilersDeployed = false;
+          speedKts = Math.round(150 - u * 12);
+          thrustLevel = 0.2;
+          phaseText = 'FLARE · RWY 27R';
+          if (landingStatusText) landingStatusText.textContent = 'Flaring in ground effect for main-gear touchdown.';
+        } else if (tLand < 0.74) {
+          // 3c. Main-Gear Touchdown, Oleo Compression & Spoilers + Nose Gear Lowering
+          const u = (tLand - 0.60) / 0.14;
+          const touchX = vw * 0.48 + u * (vw * 0.09);
+          // Subtle 3px oleo-strut compression bounce right after touchdown
+          const oleo = Math.sin(Math.min(1, u * 2.2) * Math.PI) * 3;
+          state.targetX = touchX - pivotX;
+          state.targetY = landingSurfaceY + oleo - pivotY;
+          state.targetPitch = -5.0 * (1 - easeOut(u));
+          gearRetracted = false;
+          spoilersDeployed = true;
+          speedKts = Math.round(138 - u * 52);
+          thrustLevel = 0.55; // Reverse thrust spool
+          phaseText = 'TOUCHDOWN · REVERSE THRUST';
+          if (!smokedThisLanding && touchdownSmoke) {
+            smokedThisLanding = true;
+            touchdownSmoke.classList.remove('puff');
+            void touchdownSmoke.offsetWidth;
+            touchdownSmoke.classList.add('puff');
+          }
+          if (landingCenterline) {
+            landingCenterline.style.backgroundPositionX = `${-(u * 260)}px`;
+          }
+          if (landingStatusText) landingStatusText.textContent = 'Main gear touchdown — spoilers deployed, nose gear settling.';
+        } else {
+          // 3d. Deceleration Rollout & Safe Stop on RWY 27R
+          const u = (tLand - 0.74) / 0.26;
+          const decel = 1 - Math.pow(1 - u, 2.2);
+          const stopX = vw * 0.57 + decel * (vw * 0.14);
+          state.targetX = stopX - pivotX;
+          state.targetY = landingSurfaceY - pivotY;
+          state.targetPitch = 0;
+          gearRetracted = false;
+          spoilersDeployed = u < 0.85;
+          speedKts = Math.round(86 * (1 - decel));
+          thrustLevel = 0.14 * (1 - u);
+          phaseText = speedKts < 5 ? 'PARKED · RWY 27R' : 'ROLLOUT · BRAKING';
+          if (landingCenterline) {
+            landingCenterline.style.backgroundPositionX = `${-(260 + decel * 280)}px`;
+          }
+          if (landingStatusText) {
+            landingStatusText.textContent =
+              speedKts < 5
+                ? 'Touchdown confirmed — Flight AJ-350 parked safely on RWY 27R.'
+                : 'Decelerating smoothly along RWY 27R.';
+          }
+        }
+      }
+
+      if (a350Gear) a350Gear.classList.toggle('retracted', gearRetracted);
+      if (a350Spoilers) a350Spoilers.classList.toggle('deployed', spoilersDeployed);
+      if (a350Thrust) {
+        a350Thrust.style.opacity = String(thrustLevel);
+        a350Thrust.style.transform = `scaleX(${0.5 + thrustLevel * 0.9})`;
+      }
+      if (portfolioContent) {
+        portfolioContent.style.transform = portfolioShiftY ? `translate3d(0, ${portfolioShiftY.toFixed(1)}px, 0)` : 'none';
+        portfolioContent.style.opacity = String(portfolioOpacity);
+      }
+      if (scrollBgStage) {
+        scrollBgStage.style.opacity = String(bgOpacity);
+      }
+      if (navbarEl) {
+        navbarEl.style.opacity = String(navOpacity);
+        navbarEl.style.pointerEvents = navOpacity > 0.1 ? 'auto' : 'none';
+      }
+      if (hudPhase) hudPhase.textContent = phaseText;
+      if (hudSpeed) hudSpeed.textContent = `${speedKts} KTS`;
+      if (hudPitch) hudPitch.textContent = `${(-state.targetPitch).toFixed(1)}°`;
+
+      if (!state.initialized) {
+        state.x = state.targetX;
+        state.y = state.targetY;
+        state.pitch = state.targetPitch;
+        state.initialized = true;
+      }
+
+      state.towActive = towActive;
+      scheduleFlightLoop();
+    }
+
+    function scheduleFlightLoop() {
+      if (flightRaf !== null) return;
+      flightRaf = requestAnimationFrame(flightLoop);
+    }
+
+    function flightLoop() {
+      flightRaf = null;
+      const dx = state.targetX - state.x;
+      const dy = state.targetY - state.y;
+      const dp = state.targetPitch - state.pitch;
+
+      if (Math.abs(dx) > 0.2 || Math.abs(dy) > 0.2 || Math.abs(dp) > 0.05) {
+        state.x += dx * 0.22;
+        state.y += dy * 0.22;
+        state.pitch += dp * 0.22;
+        scheduleFlightLoop();
+      } else {
+        state.x = state.targetX;
+        state.y = state.targetY;
+        state.pitch = state.targetPitch;
+      }
+
+      a350Craft.style.transform = `translate3d(${state.x.toFixed(2)}px, ${state.y.toFixed(2)}px, 0) rotate(${state.pitch.toFixed(2)}deg)`;
+
+      // Update tow-cable Bezier curve from A350 tail to top of portfolio
+      if (towPath) {
+        if (state.towActive && portfolioContent) {
+          const craftW = a350Craft.offsetWidth || 320;
+          const craftH = a350Craft.offsetHeight || 104;
+          const tailX = state.x + craftW * 0.14;
+          const tailY = state.y + craftH * 0.62;
+          const portRect = portfolioContent.getBoundingClientRect();
+          const anchorX = Math.max(40, Math.min(window.innerWidth - 40, tailX - 70));
+          const anchorY = Math.max(tailY + 24, Math.min(window.innerHeight - 20, portRect.top + 14));
+          const ctrlX = (tailX + anchorX) / 2 - 20;
+          const ctrlY = (tailY + anchorY) / 2 + 18;
+          towPath.setAttribute('d', `M ${tailX.toFixed(1)} ${tailY.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${anchorX.toFixed(1)} ${anchorY.toFixed(1)}`);
+          towPath.style.opacity = '0.85';
+        } else {
+          towPath.style.opacity = '0';
+        }
+      }
+    }
+
+    computeFlightTargets();
+    window.addEventListener('scroll', computeFlightTargets, { passive: true });
+    window.addEventListener('resize', computeFlightTargets);
+  }
 })();
