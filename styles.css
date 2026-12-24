@@ -1610,7 +1610,7 @@ kbd {
   position: fixed;
   top: 78px;
   right: 22px;
-  z-index: 42;
+  z-index: 55;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1639,12 +1639,14 @@ kbd {
   position: absolute;
   top: 0;
   left: 0;
-  width: clamp(230px, 28vw, 390px);
+  width: 148px;
   aspect-ratio: 460 / 150;
   /* Exact pivot at main 6-wheel landing gear bogie (235/460 = 51.087%, 133/150 = 88.667%) */
   transform-origin: 51.087% 88.667%;
-  will-change: transform;
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
+  will-change: transform, opacity;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.7));
 }
 
 .a350-svg {
@@ -1700,40 +1702,116 @@ kbd {
   20%, 85% { opacity: 0.15; }
 }
 
-/* RUNWAY SECTIONS (Departure & Arrival) */
+/* RUNWAY SECTIONS (Full-Bleed Fixed Crossfade Video Stages) */
 .runway-section {
   position: relative;
-  height: 185vh;
-  z-index: 3;
+  height: 290vh;
+  z-index: 1;
+  pointer-events: none;
 }
 
 .landing-section {
-  height: 200vh;
+  height: 290vh;
 }
 
-.a350-spoilers {
-  transition: opacity 0.25s ease, transform 0.25s ease;
-  transform-box: fill-box;
-  transform-origin: right bottom;
-}
-
-.a350-spoilers.deployed {
-  opacity: 0.9;
-  transform: rotate(-16deg);
-}
-
-.runway-sticky {
-  position: sticky;
-  top: 0;
-  height: 100vh;
+.video-fixed-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding-top: 96px;
+  padding-top: 86px;
+  padding-bottom: 34px;
   overflow: hidden;
+  background: #070406;
+  will-change: opacity, transform;
+  transform-origin: center center;
+  contain: layout paint style;
+}
+
+.landing-fixed-stage {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.flight-video-src {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.flight-video-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+  background: #070406;
+}
+
+.video-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
   background:
-    radial-gradient(ellipse 80% 55% at 50% 88%, rgba(244, 63, 94, 0.16), transparent 72%),
-    linear-gradient(180deg, #050204 0%, #0d0509 65%, #070406 100%);
+    linear-gradient(180deg, rgba(7, 4, 6, 0.72) 0%, rgba(7, 4, 6, 0.08) 28%, rgba(7, 4, 6, 0.06) 72%, rgba(7, 4, 6, 0.88) 100%),
+    linear-gradient(90deg, rgba(7, 4, 6, 0.42) 0%, transparent 18%, transparent 82%, rgba(7, 4, 6, 0.42) 100%);
+}
+
+.video-overlay-intro {
+  position: relative;
+  z-index: 4;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+  text-shadow: 0 8px 28px rgba(0, 0, 0, 0.78);
+}
+
+.video-phase-rail {
+  position: relative;
+  z-index: 4;
+  width: min(680px, 88vw);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(7, 4, 6, 0.42);
+  border: 1px solid rgba(255, 220, 230, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.phase-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: rgba(248, 242, 244, 0.72);
+}
+
+.phase-track {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 220, 230, 0.16);
+  overflow: hidden;
+}
+
+.phase-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fb7185, #f43f5e, #fb923c);
+  box-shadow: 0 0 10px rgba(244, 63, 94, 0.65);
 }
 
 .runway-intro {
@@ -1872,15 +1950,18 @@ kbd {
   position: relative;
   z-index: 2;
   will-change: transform, opacity;
+  transition: opacity 0.12s linear;
 }
 
 /* RESPONSIVE */
 @media (max-width: 960px) {
-  .flight-hud {
+  .flight-hud,
+  .a350-craft,
+  .tow-svg {
     display: none;
   }
-  .a350-craft {
-    width: 210px;
+  .phase-labels {
+    font-size: 0.58rem;
   }
   .hero-split, .hero-grid, .about-grid, .lab-split, .contact-card {
     grid-template-columns: 1fr;
