@@ -98,13 +98,16 @@ strong {
 
 /* NAVBAR */
 .navbar {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 50;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   background: rgba(7, 4, 6, 0.8);
   border-bottom: 1px solid var(--border);
+  transition: opacity 0.35s ease;
 }
 
 .nav-inner {
@@ -1569,6 +1572,8 @@ kbd {
   z-index: 0;
   pointer-events: none;
   background: #070406;
+  opacity: 0;
+  transition: opacity 0.25s linear;
 }
 
 .scroll-bg-canvas {
@@ -1585,8 +1590,298 @@ kbd {
     linear-gradient(180deg, rgba(7, 4, 6, 0.45) 0%, rgba(7, 4, 6, 0.1) 35%, rgba(7, 4, 6, 0.52) 100%);
 }
 
+/* AIRBUS A350-1000 FLIGHT STAGE & RUNWAYS */
+.flight-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.tow-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.flight-hud {
+  position: fixed;
+  top: 78px;
+  right: 22px;
+  z-index: 42;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(14, 6, 10, 0.72);
+  border: 1px solid rgba(251, 113, 133, 0.28);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.hud-model {
+  color: #fda4af;
+  font-weight: 600;
+}
+
+.hud-sep {
+  color: var(--text-dim);
+}
+
+.a350-craft {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(230px, 28vw, 390px);
+  aspect-ratio: 460 / 150;
+  /* Exact pivot at main 6-wheel landing gear bogie (235/460 = 51.087%, 133/150 = 88.667%) */
+  transform-origin: 51.087% 88.667%;
+  will-change: transform;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.65));
+}
+
+.a350-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.a350-gear {
+  transform-box: fill-box;
+  transform-origin: center top;
+  transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
+}
+
+.a350-gear.retracted {
+  transform: scaleY(0.15) translateY(-16px);
+  opacity: 0;
+}
+
+.a350-thrust {
+  opacity: 0.2;
+  transform-box: fill-box;
+  transform-origin: right center;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.touchdown-smoke {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center center;
+}
+
+.touchdown-smoke.puff {
+  animation: smokePuff 0.9s ease-out forwards;
+}
+
+@keyframes smokePuff {
+  0% { opacity: 0.85; transform: scale(0.6) translate(0, 0); }
+  100% { opacity: 0; transform: scale(2.1) translate(-22px, -8px); }
+}
+
+.strobe-dot {
+  animation: strobeBlink 1.3s infinite;
+}
+
+.strobe-dot-alt {
+  animation: strobeBlink 1.3s 0.65s infinite;
+}
+
+@keyframes strobeBlink {
+  0%, 15%, 100% { opacity: 1; }
+  20%, 85% { opacity: 0.15; }
+}
+
+/* RUNWAY SECTIONS (Departure & Arrival) */
+.runway-section {
+  position: relative;
+  height: 185vh;
+  z-index: 3;
+}
+
+.landing-section {
+  height: 200vh;
+}
+
+.a350-spoilers {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  transform-box: fill-box;
+  transform-origin: right bottom;
+}
+
+.a350-spoilers.deployed {
+  opacity: 0.9;
+  transform: rotate(-16deg);
+}
+
+.runway-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: 96px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 88%, rgba(244, 63, 94, 0.16), transparent 72%),
+    linear-gradient(180deg, #050204 0%, #0d0509 65%, #070406 100%);
+}
+
+.runway-intro {
+  max-width: 680px;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+  z-index: 4;
+}
+
+.runway-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 4.4vw, 3.5rem);
+  line-height: 1.08;
+  margin-bottom: 12px;
+}
+
+.runway-sub {
+  color: var(--text-muted);
+  font-size: 1rem;
+  margin-bottom: 20px;
+}
+
+.runway-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.scroll-cue {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: #fda4af;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(251, 113, 133, 0.3);
+}
+
+.runway-strip {
+  position: relative;
+  width: 100%;
+  height: 132px;
+  border-top: 1px solid rgba(251, 113, 133, 0.35);
+  background: linear-gradient(180deg, #12090d 0%, #090406 100%);
+  box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.65);
+}
+
+.runway-lights {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 3%;
+}
+
+.runway-lights span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fb923c;
+  box-shadow: 0 0 10px #fb923c, 0 0 20px rgba(244, 63, 94, 0.6);
+}
+
+.runway-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 4%;
+  overflow: hidden;
+}
+
+.rwy-designator {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(248, 242, 244, 0.42);
+  border: 2px solid rgba(248, 242, 244, 0.2);
+  padding: 4px 10px;
+  border-radius: 6px;
+  z-index: 2;
+  background: rgba(18, 9, 13, 0.85);
+}
+
+.rwy-centerline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(248, 242, 244, 0.55) 0 44px,
+    transparent 44px 84px
+  );
+  background-size: 84px 4px;
+}
+
+.papi-lights {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  z-index: 2;
+  background: rgba(18, 9, 13, 0.85);
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 220, 230, 0.12);
+}
+
+.papi {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.papi.red {
+  background: #f43f5e;
+  box-shadow: 0 0 10px #f43f5e;
+}
+
+.papi.white {
+  background: #fff7ed;
+  box-shadow: 0 0 10px #fff7ed;
+}
+
+.portfolio-shell {
+  position: relative;
+  z-index: 2;
+  will-change: transform, opacity;
+}
+
 /* RESPONSIVE */
 @media (max-width: 960px) {
+  .flight-hud {
+    display: none;
+  }
+  .a350-craft {
+    width: 210px;
+  }
   .hero-split, .hero-grid, .about-grid, .lab-split, .contact-card {
     grid-template-columns: 1fr;
   }
