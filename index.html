@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Animesh Jha — Data Scientist & Applied ML Researcher</title>
   <meta name="description"
     content="Portfolio of Animesh Jha — B.Tech CSE (Data Science) at SRMIST (CGPA 9.01), IIT Delhi & SRMIST ML Researcher, COMAP MCM Meritorious Winner. Specializing in GNNs, LLM Fine-Tuning (QLoRA/DPO), Time-Series, and Responsible AI." />
@@ -43,10 +43,10 @@
       <span id="hudSpeed">0 KTS</span>
       <span class="hud-sep">·</span>
       <span id="hudAlt">0 FT</span>
-      <span class="hud-sep">·</span>
-      <span id="hudVs">0 FPM</span>
-      <span class="hud-sep">·</span>
-      <span id="hudPitch">+0.0°</span>
+      <span class="hud-sep hud-extra">·</span>
+      <span id="hudVs" class="hud-extra">0 FPM</span>
+      <span class="hud-sep hud-extra">·</span>
+      <span id="hudPitch" class="hud-extra">+0.0°</span>
     </div>
 
     <div class="a350-craft" id="a350Craft">
@@ -106,7 +106,8 @@
         <path d="M48 87 L16 80 L30 89 L64 93 Z" fill="#4c0519" />
 
         <!-- Main Fuselage (A350-1000 stretched body) -->
-        <path d="M54 84 C54 78, 86 76, 130 76 L372 76 C408 76, 434 86, 444 95 C447 98, 445 103, 436 105 C418 109, 392 109, 360 109 L106 109 C74 109, 54 98, 54 84 Z"
+        <path
+          d="M54 84 C54 78, 86 76, 130 76 L372 76 C408 76, 434 86, 444 95 C447 98, 445 103, 436 105 C418 109, 392 109, 360 109 L106 109 C74 109, 54 98, 54 84 Z"
           fill="url(#fuselageGrad)" />
         <!-- Crimson Belly Accent Stripe -->
         <path d="M98 104 L374 104 C404 104, 424 102, 436 100 L432 104 C414 108, 390 109, 360 109 L106 109 Z"
@@ -143,13 +144,15 @@
         </g>
 
         <!-- Fuselage Title -->
-        <text x="272" y="99" fill="#9f1239" font-family="Space Grotesk, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.8">AJ-350</text>
+        <text x="272" y="99" fill="#9f1239" font-family="Space Grotesk, sans-serif" font-size="9.5" font-weight="700"
+          letter-spacing="1.8">AJ-350</text>
 
         <!-- Swept Wing + Curved Scimitar Winglet -->
         <path d="M254 94 L162 63 L146 47 L154 46 L174 60 L282 92 Z" fill="url(#wingGrad)" />
         <path d="M146 47 L154 46 L160 55 L151 55 Z" fill="#fb7185" />
         <!-- Wing Spoilers / Airbrakes (deploy on touchdown) -->
-        <path id="a350Spoilers" class="a350-spoilers" d="M206 76 L236 85 L232 76 L202 68 Z" fill="#fb7185" opacity="0" />
+        <path id="a350Spoilers" class="a350-spoilers" d="M206 76 L236 85 L232 76 L202 68 Z" fill="#fb7185"
+          opacity="0" />
 
         <!-- Rolls-Royce Trent XWB Turbofan Engines -->
         <g>
@@ -215,15 +218,16 @@
   <!-- DEPARTURE RUNWAY (Real AI-Generated A350-1000 Takeoff Video with Canvas Inpainting) -->
   <section id="takeoff-runway" class="runway-section takeoff-section" aria-label="Airbus A350-1000 Departure Runway">
     <div class="video-fixed-stage" id="takeoffStage">
-      <video id="takeoffVideo" class="flight-video-src" src="Airbus_A350_taking_off_41e36d90_1080p.mp4"
-        preload="auto" muted playsinline disableRemotePlayback></video>
+      <video id="takeoffVideo" class="flight-video-src" src="Airbus_A350_taking_off_41e36d90_1080p.mp4" preload="auto"
+        muted playsinline webkit-playsinline disableRemotePlayback></video>
       <canvas id="takeoffCanvas" class="flight-video-canvas"></canvas>
       <div class="video-vignette" aria-hidden="true"></div>
 
       <div class="container runway-intro video-overlay-intro" id="takeoffIntro">
         <span class="hero-kicker">FLIGHT AJ-350 · DEPARTURE RWY 09L</span>
         <h2 class="runway-title">Cleared for <span class="gradient-text">Takeoff</span>.</h2>
-        <p class="runway-sub">Scroll down to spool the Trent XWB engines, lift off from RWY 09L, and bring the portfolio into view.</p>
+        <p class="runway-sub">Scroll down to spool the Trent XWB engines, lift off from RWY 09L, and bring the portfolio
+          into view.</p>
         <div class="runway-actions">
           <span class="scroll-cue">Scroll to take off ↓</span>
           <a href="#hero" class="btn-secondary-sm">Skip to Portfolio ↓</a>
@@ -928,8 +932,8 @@
   <!-- DESTINATION RUNWAY (Real AI-Generated A350-1000 Landing Video with Canvas Inpainting) -->
   <section id="landing-runway" class="runway-section landing-section" aria-label="Airbus A350-1000 Landing Runway">
     <div class="video-fixed-stage landing-fixed-stage" id="landingStage">
-      <video id="landingVideo" class="flight-video-src" src="Airplane_landing_on_wet_runway_e42bb3db.mp4"
-        preload="auto" muted playsinline disableRemotePlayback></video>
+      <video id="landingVideo" class="flight-video-src" src="Airplane_landing_on_wet_runway_e42bb3db.mp4" preload="auto"
+        muted playsinline webkit-playsinline disableRemotePlayback></video>
       <canvas id="landingCanvas" class="flight-video-canvas"></canvas>
       <div class="video-vignette landing-vignette" aria-hidden="true"></div>
 
