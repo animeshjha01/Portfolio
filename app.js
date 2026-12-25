@@ -862,28 +862,34 @@
       }
     }
 
-    // Priority preload: frame 0 first, then every 4th frame, then remaining frames
-    function preloadFrames() {
-      const order = [0];
-      for (let i = 4; i < TOTAL_FRAMES; i += 4) order.push(i);
-      for (let i = 1; i < TOTAL_FRAMES; i++) {
-        if (i % 4 !== 0) order.push(i);
-      }
-
-      order.forEach((idx) => {
-        const img = new Image();
-        img.decoding = 'async';
-        img.src = getFrameSrc(idx);
-        img.addEventListener('load', () => {
-          if (idx === Math.round(currentFrame) || lastDrawnIdx === -1) {
-            drawFrame(Math.round(currentFrame));
-          }
-        });
-        frames[idx] = img;
+    // Priority preload: load frame 0 immediately, then defer frames 1..95 so takeoff video gets 100% initial bandwidth
+    let portraitBatchStarted = false;
+    function loadPortraitIdx(idx) {
+      if (frames[idx]) return;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = getFrameSrc(idx);
+      img.addEventListener('load', () => {
+        if (idx === Math.round(currentFrame) || lastDrawnIdx === -1) {
+          drawFrame(Math.round(currentFrame));
+        }
       });
+      frames[idx] = img;
     }
 
-    preloadFrames();
+    function preloadFramesRest() {
+      if (portraitBatchStarted) return;
+      portraitBatchStarted = true;
+      for (let i = 4; i < TOTAL_FRAMES; i += 4) loadPortraitIdx(i);
+      for (let i = 1; i < TOTAL_FRAMES; i++) {
+        if (i % 4 !== 0) loadPortraitIdx(i);
+      }
+    }
+
+    window.__startPortraitPreload = preloadFramesRest;
+    loadPortraitIdx(0);
+    // Safety timer so portrait still preloads if takeoff finishes slowly or user sits idle
+    setTimeout(preloadFramesRest, 4500);
     resizeReelCanvas();
     updateScrollTarget();
 
@@ -1010,16 +1016,16 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    // Pre-bake seamless tarmac watermark removal once per frame (zero blur cost while scrolling!)
-    function createBakedFrameCanvas(video, capW, capH, wmNorm, patchRig) {
-      const fc = document.createElement('canvas');
-      fc.width = capW;
-      fc.height = capH;
-      const fctx = fc.getContext('2d');
+    // Pre-bake seamless tarmac watermark removal directly into a reusable canvas (ZERO per-frame allocations / GC pauses!)
+    function bakeIntoCanvas(video, targetCanvas, targetCtx, capW, capH, wmNorm, patchRig, useBlur) {
+      if (targetCanvas.width !== capW || targetCanvas.height !== capH) {
+        targetCanvas.width = capW;
+        targetCanvas.height = capH;
+      }
       const vidW = video.videoWidth || 1920;
       const vidH = video.videoHeight || 1080;
 
-      fctx.drawImage(video, 0, 0, capW, capH);
+      targetCtx.drawImage(video, 0, 0, capW, capH);
 
       const cx = wmNorm.x;
       const cy = wmNorm.y;
@@ -1036,6 +1042,7 @@
       if (patchRig.canvas.width !== pw || patchRig.canvas.height !== ph) {
         patchRig.canvas.width = pw;
         patchRig.canvas.height = ph;
+        patchRig.grad = null;
       }
 
       const pctx = patchRig.ctx;
@@ -1051,29 +1058,32 @@
       const lowerSy = vidH * Math.min(1 - phNorm * 0.6, cy + phNorm / 2 + 0.01);
       const lowerSh = vidH * Math.min(phNorm * 0.6, 1 - lowerSy / vidH);
 
-      pctx.filter = 'blur(3px)';
+      if (useBlur) pctx.filter = 'blur(3px)';
       pctx.globalAlpha = 1;
       pctx.drawImage(video, leftSx, sy, sw, sh, -4, -4, pw + 8, ph + 8);
       if (lowerSh > 4) {
         pctx.globalAlpha = 0.28;
         pctx.drawImage(video, leftSx + sw * 0.15, lowerSy, sw * 0.85, lowerSh, -4, -4, pw + 8, ph + 8);
       }
-      pctx.filter = 'none';
+      if (useBlur) pctx.filter = 'none';
       pctx.globalAlpha = 1;
 
+      if (!patchRig.grad) {
+        const grad = pctx.createRadialGradient(pw / 2, ph / 2, Math.min(pw, ph) * 0.28, pw / 2, ph / 2, Math.max(pw, ph) * 0.5);
+        grad.addColorStop(0, 'rgba(0,0,0,1)');
+        grad.addColorStop(0.68, 'rgba(0,0,0,0.96)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        patchRig.grad = grad;
+      }
+
       pctx.globalCompositeOperation = 'destination-in';
-      const grad = pctx.createRadialGradient(pw / 2, ph / 2, Math.min(pw, ph) * 0.28, pw / 2, ph / 2, Math.max(pw, ph) * 0.5);
-      grad.addColorStop(0, 'rgba(0,0,0,1)');
-      grad.addColorStop(0.68, 'rgba(0,0,0,0.96)');
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      pctx.fillStyle = grad;
+      pctx.fillStyle = patchRig.grad;
       pctx.beginPath();
       pctx.ellipse(pw / 2, ph / 2, pw * 0.49, ph * 0.49, 0, 0, Math.PI * 2);
       pctx.fill();
       pctx.restore();
 
-      fctx.drawImage(patchRig.canvas, dstX, dstY, dstW, dstH);
-      return fc;
+      targetCtx.drawImage(patchRig.canvas, dstX, dstY, dstW, dstH);
     }
 
     function drawCoverSource(canvas, src, srcW, srcH) {
@@ -1137,8 +1147,12 @@
       // Keep full 96 slots on laptop; use lighter 64 slots on phones for snappy RAM & decode speed
       const FRAME_SLOTS = isCompact ? 64 : 96;
       const rig = createPatchRig();
-      const scratch = document.createElement('canvas');
-      const sctx = scratch.getContext('2d');
+      // 3-canvas ring buffer: zero GC allocation churn while extracting 96 frames on Vercel
+      const ring = [0, 1, 2].map(() => {
+        const c = document.createElement('canvas');
+        return { canvas: c, ctx: c.getContext('2d') };
+      });
+      let ringIdx = 0;
       const cache = new Array(FRAME_SLOTS).fill(null);
 
       const scrubber = {
@@ -1146,8 +1160,8 @@
         smoothProgress: 0,
         duration: 15,
         ready: false,
-        capW: 1280,
-        capH: 720,
+        capW: 1152,
+        capH: 648,
         loadedCount: 0,
         lastDrawnKey: '',
         extracting: false,
@@ -1174,9 +1188,10 @@
               scrubber.lastDrawnKey = key;
             }
           } else if (video && video.readyState >= 2) {
-            // Fast initial fallback before first cached frames arrive (no blur cost!)
-            const baked = createBakedFrameCanvas(video, scrubber.capW, scrubber.capH, wmNorm, rig);
-            drawCoverSource(canvas, baked, baked.width, baked.height);
+            // Ultra-fast zero-blur fallback before cached frames land
+            const slot = ring[0];
+            bakeIntoCanvas(video, slot.canvas, slot.ctx, scrubber.capW, scrubber.capH, wmNorm, rig, false);
+            drawCoverSource(canvas, slot.canvas, slot.canvas.width, slot.canvas.height);
             scrubber.lastDrawnKey = `v-${video.currentTime.toFixed(2)}`;
           }
         },
@@ -1184,17 +1199,14 @@
           if (!video || video.readyState < 2 || cache[slotIdx]) return;
           const cw = scrubber.capW;
           const ch = scrubber.capH;
-          if (scratch.width !== cw || scratch.height !== ch) {
-            scratch.width = cw;
-            scratch.height = ch;
-          }
-          const baked = createBakedFrameCanvas(video, cw, ch, wmNorm, rig);
-          sctx.clearRect(0, 0, cw, ch);
-          sctx.drawImage(baked, 0, 0);
+          const buf = ring[ringIdx];
+          ringIdx = (ringIdx + 1) % ring.length;
 
-          // Store as compact async-decoded JPEG blob (~40KB/frame) for 0ms scrub lag
+          bakeIntoCanvas(video, buf.canvas, buf.ctx, cw, ch, wmNorm, rig, true);
+
+          // Store as compact async-decoded JPEG blob (~38KB/frame) for 0ms scrub lag
           cache[slotIdx] = { pending: true };
-          scratch.toBlob((blob) => {
+          buf.canvas.toBlob((blob) => {
             if (!blob) {
               cache[slotIdx] = null;
               return;
@@ -1202,15 +1214,20 @@
             const url = URL.createObjectURL(blob);
             const img = new Image();
             img.decoding = 'async';
-            img.onload = () => {
+            img.src = url;
+            const onReady = () => {
               cache[slotIdx] = img;
               scrubber.loadedCount += 1;
-              if (slotIdx === 0 || scrubber.loadedCount === 1 || Math.abs(Math.round(scrubber.smoothProgress * (FRAME_SLOTS - 1)) - slotIdx) <= 1) {
+              if (slotIdx === 0 || scrubber.loadedCount <= 2 || Math.abs(Math.round(scrubber.smoothProgress * (FRAME_SLOTS - 1)) - slotIdx) <= 1) {
                 scrubber.draw(true);
               }
             };
-            img.src = url;
-          }, 'image/jpeg', 0.74);
+            if (typeof img.decode === 'function') {
+              img.decode().then(onReady).catch(onReady);
+            } else {
+              img.onload = onReady;
+            }
+          }, 'image/jpeg', 0.72);
         },
         startExtraction() {
           if (!video || scrubber.extracting || scrubber.extracted) return;
@@ -1226,12 +1243,12 @@
             scrubber.duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 15;
             scrubber.ready = true;
 
-            // Play forward at 2.8x muted so hardware decoder emits frames sequentially (50x faster than random seeks)
+            // Play forward at 3.2x muted so hardware decoder emits frames sequentially (fastest cache fill)
             video.muted = true;
             video.defaultMuted = true;
             video.setAttribute('muted', '');
             video.setAttribute('playsinline', '');
-            video.playbackRate = 2.8;
+            video.playbackRate = 3.2;
             video.currentTime = 0;
 
             const onFrame = () => {
@@ -1302,8 +1319,12 @@
     const takeoffScrub = createVideoScrubber(takeoffVideo, takeoffCanvas, { x: 0.906, y: 0.844, w: 0.088, h: 0.145 }, 'takeoff');
     const landingScrub = createVideoScrubber(landingVideo, landingCanvas, { x: 0.906, y: 0.844, w: 0.088, h: 0.145 }, 'landing');
 
-    // Extract takeoff frames first (~5s background forward decode), then landing frames automatically
-    takeoffScrub.onExtractDone = () => landingScrub.startExtraction();
+    // Give takeoff 100% of Vercel's initial bandwidth & CPU; once cached, kick off portrait + landing!
+    takeoffScrub.onExtractDone = () => {
+      if (typeof window.__startPortraitPreload === 'function') window.__startPortraitPreload();
+      if (landingVideo) landingVideo.preload = 'auto';
+      landingScrub.startExtraction();
+    };
     takeoffScrub.startExtraction();
 
     let flightRaf = null;
@@ -1369,6 +1390,11 @@
       let portfolioOpacity = 0;
       let portfolioShiftY = 0;
       let showCruiser = false;
+
+      // Start preloading portrait immediately if user skips or scrolls past takeoff early
+      if (takeoffRect.bottom < vh * 1.15 && typeof window.__startPortraitPreload === 'function') {
+        window.__startPortraitPreload();
+      }
 
       if (takeoffRect.bottom > vh) {
         // Scene 1: Pure takeoff video
@@ -1507,7 +1533,7 @@
         scrub.smoothProgress = scrub.targetProgress;
       }
 
-      if (scrub.loadedCount >= 10) {
+      if (scrub.loadedCount >= 3) {
         // Zero-lag 60fps cached-frame playback (instant forward & reverse!)
         scrub.draw(false);
         return moving;
@@ -1623,5 +1649,70 @@
     updateFlightState();
     window.addEventListener('scroll', updateFlightState, { passive: true });
     window.addEventListener('resize', handleResize);
+  }
+
+  // ---------- 10. INTERACTIVE TAKEOFF INTRO (ROLE ROTATOR, LAUNCH CLICK & DEPTH PARALLAX) ----------
+  const roleRotator = document.getElementById('roleRotator');
+  const roleText = document.getElementById('roleText');
+  const roleDotsWrap = document.getElementById('roleDots');
+  const scrollLaunchBtn = document.getElementById('scrollLaunchBtn');
+  const takeoffTilt = document.getElementById('takeoffTilt');
+
+  if (roleRotator && roleText) {
+    const roles = ['Data Science Student', 'Applied ML Researcher', 'Aspiring Data Scientist'];
+    let roleIdx = 0;
+    let roleTimer = null;
+
+    function setRole(nextIdx) {
+      roleIdx = (nextIdx + roles.length) % roles.length;
+      roleText.classList.add('swapping');
+      setTimeout(() => {
+        roleText.textContent = roles[roleIdx];
+        roleText.classList.remove('swapping');
+      }, 200);
+      if (roleDotsWrap) {
+        roleDotsWrap.querySelectorAll('.role-dot').forEach((dot, i) => {
+          dot.classList.toggle('active', i === roleIdx);
+        });
+      }
+    }
+
+    function restartRoleTimer() {
+      if (roleTimer) clearInterval(roleTimer);
+      roleTimer = setInterval(() => setRole(roleIdx + 1), 2800);
+    }
+
+    roleRotator.addEventListener('click', () => {
+      setRole(roleIdx + 1);
+      restartRoleTimer();
+    });
+
+    if (roleDotsWrap) {
+      roleDotsWrap.querySelectorAll('.role-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          setRole(Number(dot.dataset.role) || 0);
+          restartRoleTimer();
+        });
+      });
+    }
+
+    restartRoleTimer();
+  }
+
+  if (scrollLaunchBtn) {
+    scrollLaunchBtn.addEventListener('click', () => {
+      const takeoffEl = document.getElementById('takeoff-runway');
+      const targetY = takeoffEl ? Math.max(window.innerHeight * 0.48, takeoffEl.offsetHeight * 0.28) : window.innerHeight;
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    });
+  }
+
+  if (takeoffTilt && window.matchMedia('(pointer: fine)').matches) {
+    window.addEventListener('pointermove', (e) => {
+      if (window.scrollY > window.innerHeight * 0.4) return;
+      const nx = (e.clientX / window.innerWidth - 0.5) * -10;
+      const ny = (e.clientY / window.innerHeight - 0.5) * -8;
+      takeoffTilt.style.transform = `translate3d(${nx.toFixed(1)}px, ${ny.toFixed(1)}px, 0)`;
+    }, { passive: true });
   }
 })();
