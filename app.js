@@ -1083,7 +1083,11 @@
       pctx.fill();
       pctx.restore();
 
+      // Match the subtle vignette tone of the bottom-right corner so patch blends invisibly
+      targetCtx.save();
+      if (useBlur) targetCtx.filter = 'brightness(0.90)';
       targetCtx.drawImage(patchRig.canvas, dstX, dstY, dstW, dstH);
+      targetCtx.restore();
     }
 
     function drawCoverSource(canvas, src, srcW, srcH) {
@@ -1497,6 +1501,16 @@
       if (navbarEl) {
         navbarEl.style.opacity = navOpacity.toFixed(3);
         navbarEl.style.pointerEvents = navOpacity > 0.2 ? 'auto' : 'none';
+      }
+      const flightHudEl = document.getElementById('flightHud');
+      if (flightHudEl) {
+        if (window.innerWidth > 960) {
+          flightHudEl.style.top = navOpacity < 0.15 ? '18px' : '78px';
+        } else {
+          flightHudEl.style.top = navOpacity < 0.15
+            ? 'calc(env(safe-area-inset-top, 0px) + 16px)'
+            : 'calc(env(safe-area-inset-top, 0px) + 70px)';
+        }
       }
 
       cruiseState.visible = showCruiser;
