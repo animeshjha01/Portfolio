@@ -224,13 +224,33 @@
       <div class="video-vignette" aria-hidden="true"></div>
 
       <div class="container runway-intro video-overlay-intro" id="takeoffIntro">
-        <span class="hero-kicker">FLIGHT AJ-350 · DEPARTURE RWY 09L</span>
-        <h2 class="runway-title">Cleared for <span class="gradient-text">Takeoff</span>.</h2>
-        <p class="runway-sub">Scroll down to spool the Trent XWB engines, lift off from RWY 09L, and bring the portfolio
-          into view.</p>
-        <div class="runway-actions">
-          <span class="scroll-cue">Scroll to take off ↓</span>
-          <a href="#hero" class="btn-secondary-sm">Skip to Portfolio ↓</a>
+        <div class="takeoff-interactive-inner" id="takeoffTilt">
+          <span class="hero-kicker takeoff-eyebrow">ANIMESH JHA</span>
+          <h2 class="runway-title takeoff-display">Curious Mind. <span class="gradient-text">Built to Ship.</span></h2>
+          <div class="role-stage">
+            <button type="button" class="role-rotator" id="roleRotator" title="Click to cycle role">
+              <span class="role-prefix">//</span>
+              <span class="role-text" id="roleText">Data Science Student</span>
+              <span class="role-cursor" aria-hidden="true"></span>
+            </button>
+            <div class="role-dots" id="roleDots" aria-label="Role selector">
+              <button type="button" class="role-dot active" data-role="0" aria-label="Data Science Student"></button>
+              <button type="button" class="role-dot" data-role="1" aria-label="Applied ML Researcher"></button>
+              <button type="button" class="role-dot" data-role="2" aria-label="Aspiring Data Scientist"></button>
+            </div>
+          </div>
+          <div class="runway-actions">
+            <button type="button" class="scroll-launch" id="scrollLaunchBtn" aria-label="Scroll down to explore portfolio">
+              <span class="scroll-mouse" aria-hidden="true">
+                <span class="scroll-wheel"></span>
+              </span>
+              <span class="scroll-launch-text">Scroll Down to Explore Portfolio</span>
+              <span class="scroll-chevrons" aria-hidden="true">
+                <i></i><i></i><i></i>
+              </span>
+            </button>
+            <a href="#hero" class="btn-secondary-sm skip-intro-btn">Skip Intro →</a>
+          </div>
         </div>
       </div>
 
@@ -392,10 +412,14 @@
               <div class="pill-row">
                 <span class="tag-subtle">Machine Learning</span>
                 <span class="tag-subtle">Deep Learning</span>
+                <span class="tag-subtle">Artificial Intelligence</span>
+                <span class="tag-subtle">Fundamentals of Data Science</span>
                 <span class="tag-subtle">Probability & Statistics</span>
                 <span class="tag-subtle">Linear Algebra</span>
                 <span class="tag-subtle">DSA</span>
                 <span class="tag-subtle">DBMS</span>
+                <span class="tag-subtle">Computer Networks</span>
+                <span class="tag-subtle">Operating Systems</span>
               </div>
             </div>
           </div>
@@ -886,10 +910,10 @@
         <div class="contact-card glass-card reveal">
           <div class="contact-left">
             <span class="section-eyebrow">06 / CONNECT</span>
-            <h2>Let’s build rigorous ML systems together.</h2>
+            <h2>Let’s Build Together.</h2>
             <p>
               Open to Applied ML / Data Science research collaborations, internships, and LLM/GNN engineering roles.
-              Based across <strong>Chennai</strong> & <strong>Raigarh, India</strong>.
+              Open to remote and relocation opportunities worldwide.
             </p>
             <div class="contact-actions">
               <a href="https://mail.google.com/mail/?view=cm&fs=1&to=jhabani1010@gmail.com&su=Collaboration%20%2F%20ML%20Opportunity"
@@ -938,8 +962,8 @@
       <div class="video-vignette landing-vignette" aria-hidden="true"></div>
 
       <div class="container runway-intro video-overlay-intro landing-intro" id="landingIntro">
-        <span class="hero-kicker">FLIGHT AJ-350 · ARRIVAL RWY 27R</span>
-        <h2 class="runway-title">Safe <span class="gradient-text">Touchdown</span>.</h2>
+        <span class="hero-kicker takeoff-eyebrow">ANIMESH JHA</span>
+        <h2 class="runway-title takeoff-display">Always Learning. <span class="gradient-text">Always Building.</span></h2>
         <p class="runway-sub" id="landingStatusText">On 3° glideslope — descending toward wet Runway 27R.</p>
         <div class="runway-actions">
           <a href="#takeoff-runway" class="btn-primary-sm">Fly Back to Top ↑</a>
