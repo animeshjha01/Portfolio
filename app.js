@@ -766,11 +766,18 @@
       return `${FRAME_DIR}/ezgif-frame-${num}.jpg`;
     }
 
-    function resizeReelCanvas() {
+    let lastReelW = 0;
+    let lastReelH = 0;
+    function resizeReelCanvas(force = false) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = window.innerWidth;
       const h = window.innerHeight;
       if (!w || !h) return;
+      if (!force && lastReelW > 0 && Math.abs(w - lastReelW) <= 2 && Math.abs(h - lastReelH) <= 150) {
+        return;
+      }
+      lastReelW = w;
+      lastReelH = h;
       reelCanvas.width = Math.floor(w * dpr);
       reelCanvas.height = Math.floor(h * dpr);
       rCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -880,7 +887,7 @@
     resizeReelCanvas();
     updateScrollTarget();
 
-    window.addEventListener('resize', resizeReelCanvas);
+    window.addEventListener('resize', () => resizeReelCanvas(false));
     window.addEventListener('scroll', updateScrollTarget, { passive: true });
   }
 
@@ -923,31 +930,31 @@
 
     // Calibrated real-world Airbus A350-1000 physics keyframes (matched to video seconds 0..15)
     const TAKEOFF_KF = [
-      { t: 0.0,  gs: 0,   alt: 0,    vs: 0,    pitch: 0.0,  phase: 'RWY 09L · READY' },
-      { t: 1.6,  gs: 6,   alt: 0,    vs: 0,    pitch: 0.0,  phase: 'RWY 09L · TOGA SPOOL-UP' },
-      { t: 2.6,  gs: 22,  alt: 0,    vs: 0,    pitch: 0.0,  phase: 'TAKEOFF ROLL · THRUST SET' },
-      { t: 4.5,  gs: 88,  alt: 0,    vs: 0,    pitch: 0.0,  phase: 'TAKEOFF ROLL · 80 KTS+' },
-      { t: 6.3,  gs: 148, alt: 0,    vs: 0,    pitch: 0.2,  phase: 'V1 · COMMITTED' },
-      { t: 6.9,  gs: 158, alt: 0,    vs: 0,    pitch: 3.5,  phase: 'VR · ROTATE' },
-      { t: 8.8,  gs: 170, alt: 8,    vs: 320,  pitch: 10.8, phase: 'VR · ROTATE' },
-      { t: 9.6,  gs: 176, alt: 35,   vs: 950,  pitch: 12.6, phase: 'VLOF · LIFTOFF' },
-      { t: 11.5, gs: 192, alt: 380,  vs: 2150, pitch: 14.0, phase: 'POSITIVE CLIMB · GEAR UP' },
+      { t: 0.0, gs: 0, alt: 0, vs: 0, pitch: 0.0, phase: 'RWY 09L · READY' },
+      { t: 1.6, gs: 6, alt: 0, vs: 0, pitch: 0.0, phase: 'RWY 09L · TOGA SPOOL-UP' },
+      { t: 2.6, gs: 22, alt: 0, vs: 0, pitch: 0.0, phase: 'TAKEOFF ROLL · THRUST SET' },
+      { t: 4.5, gs: 88, alt: 0, vs: 0, pitch: 0.0, phase: 'TAKEOFF ROLL · 80 KTS+' },
+      { t: 6.3, gs: 148, alt: 0, vs: 0, pitch: 0.2, phase: 'V1 · COMMITTED' },
+      { t: 6.9, gs: 158, alt: 0, vs: 0, pitch: 3.5, phase: 'VR · ROTATE' },
+      { t: 8.8, gs: 170, alt: 8, vs: 320, pitch: 10.8, phase: 'VR · ROTATE' },
+      { t: 9.6, gs: 176, alt: 35, vs: 950, pitch: 12.6, phase: 'VLOF · LIFTOFF' },
+      { t: 11.5, gs: 192, alt: 380, vs: 2150, pitch: 14.0, phase: 'POSITIVE CLIMB · GEAR UP' },
       { t: 13.5, gs: 214, alt: 1050, vs: 2600, pitch: 13.2, phase: 'INITIAL CLIMB · V2+' },
       { t: 15.0, gs: 232, alt: 1650, vs: 2650, pitch: 12.4, phase: 'CLIMBOUT · TO FL370' }
     ];
 
     const LANDING_KF = [
-      { t: 0.0,  gs: 155, alt: 350, vs: -780, pitch: 2.1, phase: 'FINAL APPROACH · RWY 27R' },
-      { t: 2.0,  gs: 149, alt: 205, vs: -740, pitch: 2.4, phase: 'FINAL APPROACH · 3° GS' },
-      { t: 3.6,  gs: 143, alt: 65,  vs: -690, pitch: 2.8, phase: 'SHORT FINAL · 50 FT' },
-      { t: 4.6,  gs: 139, alt: 22,  vs: -380, pitch: 4.5, phase: 'FLARE · RETARD' },
-      { t: 5.4,  gs: 136, alt: 0,   vs: 0,    pitch: 5.4, phase: 'MAIN GEAR TOUCHDOWN' },
-      { t: 6.5,  gs: 124, alt: 0,   vs: 0,    pitch: 3.1, phase: 'TOUCHDOWN · SPOILERS' },
-      { t: 8.4,  gs: 98,  alt: 0,   vs: 0,    pitch: 0.2, phase: 'NOSE DOWN · REV THRUST' },
-      { t: 10.5, gs: 68,  alt: 0,   vs: 0,    pitch: 0.0, phase: 'AUTOBRAKE · ROLLOUT' },
-      { t: 13.0, gs: 28,  alt: 0,   vs: 0,    pitch: 0.0, phase: 'DECELERATING · RWY 27R' },
-      { t: 14.5, gs: 8,   alt: 0,   vs: 0,    pitch: 0.0, phase: 'TAXI SPEED · RWY 27R' },
-      { t: 15.0, gs: 0,   alt: 0,   vs: 0,    pitch: 0.0, phase: 'ARRIVED · RWY 27R' }
+      { t: 0.0, gs: 155, alt: 350, vs: -780, pitch: 2.1, phase: 'FINAL APPROACH · RWY 27R' },
+      { t: 2.0, gs: 149, alt: 205, vs: -740, pitch: 2.4, phase: 'FINAL APPROACH · 3° GS' },
+      { t: 3.6, gs: 143, alt: 65, vs: -690, pitch: 2.8, phase: 'SHORT FINAL · 50 FT' },
+      { t: 4.6, gs: 139, alt: 22, vs: -380, pitch: 4.5, phase: 'FLARE · RETARD' },
+      { t: 5.4, gs: 136, alt: 0, vs: 0, pitch: 5.4, phase: 'MAIN GEAR TOUCHDOWN' },
+      { t: 6.5, gs: 124, alt: 0, vs: 0, pitch: 3.1, phase: 'TOUCHDOWN · SPOILERS' },
+      { t: 8.4, gs: 98, alt: 0, vs: 0, pitch: 0.2, phase: 'NOSE DOWN · REV THRUST' },
+      { t: 10.5, gs: 68, alt: 0, vs: 0, pitch: 0.0, phase: 'AUTOBRAKE · ROLLOUT' },
+      { t: 13.0, gs: 28, alt: 0, vs: 0, pitch: 0.0, phase: 'DECELERATING · RWY 27R' },
+      { t: 14.5, gs: 8, alt: 0, vs: 0, pitch: 0.0, phase: 'TAXI SPEED · RWY 27R' },
+      { t: 15.0, gs: 0, alt: 0, vs: 0, pitch: 0.0, phase: 'ARRIVED · RWY 27R' }
     ];
 
     function samplePhysics(kf, normProgress) {
@@ -1075,16 +1082,60 @@
       const ch = window.innerHeight;
       if (!cw || !ch) return;
       const ctx = canvas.getContext('2d');
-      const scale = Math.max(cw / srcW, ch / srcH);
-      const dw = srcW * scale;
-      const dh = srcH * scale;
+      const aspect = cw / ch;
+
+      if (aspect >= 1.15) {
+        // Landscape / laptop: exact full-bleed cover (unchanged!)
+        const scale = Math.max(cw / srcW, ch / srcH);
+        const dw = srcW * scale;
+        const dh = srcH * scale;
+        const dx = (cw - dw) / 2;
+        const dy = (ch - dh) / 2;
+        ctx.drawImage(src, dx, dy, dw, dh);
+        return;
+      }
+
+      // Portrait / phone: keep 100% of the Airbus A350-1000 visible from tail to nose
+      // over a softly tinted crimson-obsidian ambient backdrop with feathered edges.
+      ctx.fillStyle = '#070406';
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Soft ambient fill from the video frame matching the weather/sky tone
+      ctx.save();
+      ctx.globalAlpha = 0.24;
+      const bgScale = Math.max(cw / srcW, ch / srcH);
+      const bgW = srcW * bgScale;
+      const bgH = srcH * bgScale;
+      ctx.drawImage(src, (cw - bgW) / 2, (ch - bgH) / 2, bgW, bgH);
+      ctx.restore();
+
+      // Main crisp widescreen aircraft frame centered at full phone width (or max 62% viewport height)
+      const fitScale = Math.min(cw / srcW, (ch * 0.62) / srcH);
+      const dw = srcW * fitScale;
+      const dh = srcH * fitScale;
       const dx = (cw - dw) / 2;
-      const dy = (ch - dh) / 2;
+      const dy = (ch - dh) / 2 + ch * 0.02;
       ctx.drawImage(src, dx, dy, dw, dh);
+
+      // Feather top & bottom edges of the fitted video smoothly into the dark night backdrop
+      const fadeH = Math.max(24, dh * 0.14);
+      const topFade = ctx.createLinearGradient(0, dy - 1, 0, dy + fadeH);
+      topFade.addColorStop(0, 'rgba(7, 4, 6, 0.96)');
+      topFade.addColorStop(1, 'rgba(7, 4, 6, 0)');
+      ctx.fillStyle = topFade;
+      ctx.fillRect(0, dy - 2, cw, fadeH + 2);
+
+      const botFade = ctx.createLinearGradient(0, dy + dh - fadeH, 0, dy + dh + 1);
+      botFade.addColorStop(0, 'rgba(7, 4, 6, 0)');
+      botFade.addColorStop(1, 'rgba(7, 4, 6, 0.96)');
+      ctx.fillStyle = botFade;
+      ctx.fillRect(0, dy + dh - fadeH, cw, fadeH + 2);
     }
 
     function createVideoScrubber(video, canvas, wmNorm, label) {
-      const FRAME_SLOTS = 96;
+      const isCompact = window.innerWidth <= 768;
+      // Keep full 96 slots on laptop; use lighter 64 slots on phones for snappy RAM & decode speed
+      const FRAME_SLOTS = isCompact ? 64 : 96;
       const rig = createPatchRig();
       const scratch = document.createElement('canvas');
       const sctx = scratch.getContext('2d');
@@ -1168,15 +1219,18 @@
           const startPlay = () => {
             const vidW = video.videoWidth || 1920;
             const vidH = video.videoHeight || 1080;
-            const maxW = window.innerWidth <= 960 ? 854 : 1152;
+            const maxW = window.innerWidth <= 768 ? 720 : window.innerWidth <= 960 ? 854 : 1152;
             const scale = Math.min(1, maxW / vidW);
             scrubber.capW = Math.round(vidW * scale);
             scrubber.capH = Math.round(vidH * scale);
             scrubber.duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 15;
             scrubber.ready = true;
 
-            // Play forward at 2.8x muted so Chrome's hardware decoder emits frames sequentially (50x faster than random seeks)
+            // Play forward at 2.8x muted so hardware decoder emits frames sequentially (50x faster than random seeks)
             video.muted = true;
+            video.defaultMuted = true;
+            video.setAttribute('muted', '');
+            video.setAttribute('playsinline', '');
             video.playbackRate = 2.8;
             video.currentTime = 0;
 
@@ -1466,7 +1520,7 @@
       if (Math.abs(video.currentTime - desiredTime) > 0.04) {
         moving = true;
         if (!video.seeking) {
-          try { video.currentTime = desiredTime; } catch {}
+          try { video.currentTime = desiredTime; } catch { }
         }
       }
       if (video.seeking) moving = true;
@@ -1547,11 +1601,22 @@
       }
     }
 
+    // Ignore tiny mobile browser address-bar height shifts so canvases never flash mid-scroll
+    let lastResizeW = window.innerWidth;
+    let lastResizeH = window.innerHeight;
     function handleResize() {
-      resizeVideoCanvas(takeoffCanvas);
-      resizeVideoCanvas(landingCanvas);
-      takeoffScrub.draw(true);
-      landingScrub.draw(true);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const widthChanged = Math.abs(w - lastResizeW) > 2;
+      const bigHeightChange = Math.abs(h - lastResizeH) > 150;
+      if (widthChanged || bigHeightChange) {
+        lastResizeW = w;
+        lastResizeH = h;
+        resizeVideoCanvas(takeoffCanvas);
+        resizeVideoCanvas(landingCanvas);
+        takeoffScrub.draw(true);
+        landingScrub.draw(true);
+      }
       updateFlightState();
     }
 
