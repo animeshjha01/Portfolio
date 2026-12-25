@@ -2112,7 +2112,31 @@ kbd {
 
   .hero-section {
     min-height: 100svh;
-    padding: calc(env(safe-area-inset-top, 0px) + 102px) 0 36px;
+    padding: calc(env(safe-area-inset-top, 0px) + 112px) 0 56px;
+  }
+
+  .portfolio-shell,
+  .section,
+  .container {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .hero-split > *,
+  .hero-right,
+  .about-grid > *,
+  .projects-grid > *,
+  .skills-grid > *,
+  .contact-card > *,
+  .lab-shell,
+  .lab-panel,
+  .lab-split > *,
+  .path-grid-wrap,
+  .exp-card,
+  .project-card,
+  .skill-card {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .hero-split,
@@ -2121,7 +2145,7 @@ kbd {
   .lab-split,
   .contact-card {
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 28px;
   }
 
   .hero-index {
@@ -2150,21 +2174,22 @@ kbd {
 
 @media (max-width: 640px) {
   .container {
-    padding: 0 16px;
+    padding: 0 20px;
   }
 
   .nav-inner {
-    padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 20px 12px;
     gap: 12px;
   }
 
   .brand {
-    font-size: 1.02rem;
+    font-size: 1.08rem;
     gap: 8px;
   }
 
   .cmd-btn {
-    padding: 6px 9px;
+    padding: 8px 11px;
+    min-height: 40px;
   }
 
   .cmd-label {
@@ -2172,60 +2197,175 @@ kbd {
   }
 
   .section {
-    padding: 60px 0;
+    padding: 84px 0;
   }
 
   .section-header {
-    margin-bottom: 28px;
+    margin-bottom: 36px;
+  }
+
+  .section-title {
+    font-size: clamp(1.8rem, 7.2vw, 2.25rem);
+    line-height: 1.15;
+  }
+
+  .section-desc {
+    font-size: 1rem;
+    line-height: 1.65;
   }
 
   .glass-card {
-    padding: 18px;
+    padding: 26px 22px;
+  }
+
+  .hero-editorial {
+    gap: 40px;
+  }
+
+  .hero-split {
+    gap: 36px;
   }
 
   .hero-display {
-    font-size: clamp(2.25rem, 11vw, 3.1rem);
+    font-size: clamp(2.65rem, 12vw, 3.5rem);
+    line-height: 1.04;
+    margin-bottom: 18px;
   }
 
   .hero-kicker {
-    font-size: 0.78rem;
+    font-size: 0.88rem;
+    margin-bottom: 10px;
+  }
+
+  .hero-manifesto {
+    font-size: clamp(1.45rem, 6.2vw, 1.85rem);
+    line-height: 1.25;
+    margin-bottom: 14px;
   }
 
   .hero-subtitle {
-    font-size: 0.96rem;
-    margin-bottom: 20px;
+    font-size: 1rem;
+    line-height: 1.65;
+    margin-bottom: 24px;
   }
 
   .hero-cta {
-    gap: 9px;
-    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 8px;
   }
 
-  .btn-primary,
-  .btn-secondary {
+  .hero-cta .btn-primary {
+    grid-column: 1 / -1;
+    justify-content: center;
+    min-height: 48px;
+    font-size: 0.96rem;
+  }
+
+  .hero-cta .btn-secondary {
+    justify-content: center;
+    min-height: 46px;
+    font-size: 0.9rem;
     padding: 10px 14px;
-    font-size: 0.86rem;
+  }
+
+  .hero-cta .btn-secondary:nth-child(2) {
+    grid-column: 1 / -1;
   }
 
   .hero-right {
-    padding: 18px;
+    padding: 26px 22px;
+    margin-top: 8px;
+  }
+
+  .hero-metrics {
+    gap: 12px;
+  }
+
+  .metric-chip {
+    padding: 16px 14px;
+  }
+
+  .metric-val {
+    font-size: 1.48rem;
+  }
+
+  .metric-lbl {
+    font-size: 0.8rem;
+    margin-top: 4px;
   }
 
   .hero-index {
     grid-template-columns: 1fr;
-    gap: 4px;
-    padding-top: 14px;
+    gap: 0;
+    padding-top: 12px;
   }
 
   .hero-index-item {
-    padding: 6px 4px;
+    padding: 14px 4px;
+    border-bottom: 1px solid rgba(255, 220, 230, 0.08);
+  }
+
+  .hero-index-item:last-child {
+    border-bottom: none;
+  }
+
+  .idx-label {
+    font-size: 1rem;
   }
 
   .status-pill {
-    font-size: 0.7rem;
-    padding: 5px 11px;
-    margin-bottom: 16px;
+    font-size: 0.78rem;
+    padding: 7px 14px;
+    margin-bottom: 22px;
     max-width: 100%;
+    line-height: 1.4;
+  }
+
+  .about-grid,
+  .projects-grid,
+  .skills-grid,
+  .timeline {
+    gap: 24px;
+  }
+
+  .about-grid p,
+  .exp-list,
+  .project-summary,
+  .award-body p,
+  .contact-left p {
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+
+  .tag {
+    font-size: 0.8rem;
+    padding: 6px 11px;
+  }
+
+  .tag-subtle {
+    font-size: 0.78rem;
+    padding: 5px 10px;
+  }
+
+  .filter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 8px;
+    margin-bottom: 24px;
+    scrollbar-width: none;
+  }
+
+  .filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-btn {
+    flex: 0 0 auto;
+    font-size: 0.88rem;
+    padding: 9px 16px;
   }
 
   .runway-title {
@@ -2263,13 +2403,13 @@ kbd {
   }
 
   .timeline {
-    padding-left: 22px;
+    padding-left: 24px;
   }
 
   .timeline-marker {
-    left: -22px;
-    width: 13px;
-    height: 13px;
+    left: -24px;
+    width: 14px;
+    height: 14px;
   }
 
   .project-meta {
@@ -2279,13 +2419,13 @@ kbd {
 
   .lab-tab {
     flex: 1 1 100%;
-    padding: 12px 14px;
-    font-size: 0.76rem;
+    padding: 14px 18px;
+    font-size: 0.84rem;
     border-bottom: 1px solid var(--border);
   }
 
   .lab-panel {
-    padding: 16px;
+    padding: 20px 18px;
   }
 
   .segmented {
@@ -2296,13 +2436,14 @@ kbd {
   .seg-btn {
     flex: 1 1 auto;
     text-align: center;
-    padding: 6px 9px;
-    font-size: 0.72rem;
+    padding: 9px 12px;
+    font-size: 0.78rem;
   }
 
   .shap-row {
     grid-template-columns: 1fr auto;
-    gap: 4px 10px;
+    gap: 6px 10px;
+    font-size: 0.8rem;
   }
 
   .shap-row .shap-track {
@@ -2328,25 +2469,38 @@ kbd {
   }
 
   .contact-left h2 {
-    font-size: 1.5rem;
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+
+  .contact-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .contact-actions .btn-primary,
+  .contact-actions .btn-secondary {
+    justify-content: center;
+    min-height: 48px;
+    font-size: 0.96rem;
   }
 
   .contact-row {
     flex-direction: column;
     align-items: flex-start;
-    gap: 2px;
-    padding: 11px 13px;
+    gap: 4px;
+    padding: 14px 16px;
   }
 
   .c-val-link {
-    font-size: 0.78rem;
+    font-size: 0.88rem;
     overflow-wrap: anywhere;
   }
 
   .footer-inner {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 10px;
   }
 
   .modal-backdrop {
@@ -2355,7 +2509,7 @@ kbd {
 
   .modal-box {
     max-height: 90svh;
-    padding: 18px;
+    padding: 22px 18px;
   }
 
   .toast {
